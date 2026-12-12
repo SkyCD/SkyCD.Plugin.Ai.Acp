@@ -14,7 +14,7 @@ namespace SkyCD.Plugin.Ai.Description.PackageManagers;
 internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClient)
 {
     private readonly UvRuntime runtime = new(httpClient);
-    private static readonly Regex PackageSpec = new(@"\A(?<name>[a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:==|@)(?<version>[0-9][a-zA-Z0-9.+-]*)\z");
+    private static readonly Regex PackageSpec = new(@"\A(?<name>[a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:(?:==|@)(?<version>[0-9][a-zA-Z0-9.+-]*))?\z");
 
     internal static bool Supports(string? package) => PackageSpec.IsMatch(package ?? string.Empty);
 
@@ -36,7 +36,9 @@ internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClien
         start.Environment["UV_CACHE_DIR"] = Path.Combine(runtimeRoot, "cache");
         start.Environment["UV_TOOL_DIR"] = Path.Combine(directory, "tools");
         start.Environment["UV_TOOL_BIN_DIR"] = scripts;
-        foreach (var argument in new[] { "tool", "install", "--no-config", "--", package + "==" + match.Groups["version"].Value })
+        var version = match.Groups["version"];
+        var requirement = version.Success ? $"{package}=={version.Value}" : package;
+        foreach (var argument in new[] { "tool", "install", "--no-config", "--", requirement })
             start.ArgumentList.Add(argument);
         await InstallerProcess.RunAsync(start, "uv", cancellationToken);
         var executable = ExecutableSearch.FindExecutable(package, [scripts]);

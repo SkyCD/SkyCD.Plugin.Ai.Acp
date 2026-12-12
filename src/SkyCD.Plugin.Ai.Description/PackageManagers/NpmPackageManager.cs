@@ -14,7 +14,7 @@ namespace SkyCD.Plugin.Ai.Description.PackageManagers;
 
 internal static class NpmPackageManager
 {
-    private static readonly Regex PackageSpec = new(@"\A(?<name>(?:@[a-z0-9_.-]+/)?[a-z0-9][a-z0-9_.-]*)@[0-9][a-zA-Z0-9.+-]*\z");
+    private static readonly Regex PackageSpec = new(@"\A(?<name>(?:@[a-z0-9_.-]+/)?[a-z0-9][a-z0-9_.-]*)(?:@[0-9][a-zA-Z0-9.+-]*)?\z");
 
     internal static bool Supports(string? package) => PackageSpec.IsMatch(package ?? string.Empty);
 
