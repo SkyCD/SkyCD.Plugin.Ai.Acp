@@ -9,6 +9,7 @@ using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Sources;
 using SkyCD.Plugin.Ai.Description.Models;
+using SkyCD.Plugin.Ai.Description.PackageManagers;
 
 namespace SkyCD.Plugin.Ai.Description;
 
@@ -109,8 +110,8 @@ public sealed partial class AiDescriptionPlugin
                 .ToArray();
             foreach (var agent in AcpAgentRegistry.Load(registryPath).Agents)
             {
-                var executable = FindExecutable(agent.BinaryCommand, searchDirectories);
-                var npmChoice = executable is null ? FindInstalledNpmAgent(agent, searchDirectories) : null;
+                var executable = ExecutableSearch.FindExecutable(agent.BinaryCommand, searchDirectories);
+                var npmChoice = executable is null ? NpmPackageManager.FindInstalledAgent(agent, searchDirectories) : null;
                 var launch = ReadManagedLaunch(localDirectory, agent.Id);
                 var choice = (launch is null ? null : ResolveManagedAgent(agent.Id, agent.Name, localDirectory, launch)) ?? npmChoice ??
                     new AcpAgentChoice(agent.Name, executable, agent.BinaryArguments);
@@ -129,7 +130,7 @@ public sealed partial class AiDescriptionPlugin
                 if (ReadUnlistedManagedAgent(receipt, localDirectory) is { } managed &&
                     !agents.Any(agent => agent.RegistryId == managed.RegistryId)) agents.Add(managed);
             }
-            foreach (var executable in Directory.EnumerateFiles(localDirectory).Where(IsExecutable))
+            foreach (var executable in Directory.EnumerateFiles(localDirectory).Where(ExecutableSearch.IsExecutable))
             {
                 if (agents.Any(agent => SameExecutable(agent.Executable, executable))) continue;
                 agents.Add(new AcpAgentChoice(Path.GetFileName(executable), executable, []));
@@ -165,7 +166,7 @@ public sealed partial class AiDescriptionPlugin
                     || !string.Equals(agent.Name, options.AgentName, StringComparison.Ordinal)
                     || !string.Equals(agent.RegistryId, options.RegistryId, StringComparison.Ordinal))
                 {
-                    if (!IsExecutable(executable))
+                    if (!ExecutableSearch.IsExecutable(executable))
                         throw new AcpFileNotExecutableException();
                     options = options with
                     {
@@ -197,46 +198,4 @@ public sealed partial class AiDescriptionPlugin
 
     private static bool SameExecutable(string? first, string second) => string.Equals(first, second,
         OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-
-    private static string? FindExecutable(string? command, IEnumerable<string> searchDirectories)
-    {
-        if (command is null) return null;
-        if (command.StartsWith("./", StringComparison.Ordinal) || command.StartsWith(".\\", StringComparison.Ordinal))
-            command = command[2..];
-        if (command.Length == 0 || command is "." or ".." || command.IndexOfAny(['/', '\\', ':']) >= 0 ||
-            command.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-            return null;
-        if (OperatingSystem.IsWindows())
-        {
-            if (!Path.HasExtension(command)) command += ".exe";
-            if (!command.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return null;
-        }
-
-        foreach (var directory in searchDirectories)
-        {
-            var candidate = Path.Combine(directory, command);
-            if (File.Exists(candidate) && IsExecutable(candidate))
-                return candidate;
-        }
-
-        return null;
-    }
-
-    private static bool IsExecutable(string path)
-    {
-        if (OperatingSystem.IsWindows()) return path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
-        try
-        {
-            return (File.GetUnixFileMode(path) &
-                (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0;
-        }
-        catch (IOException)
-        {
-            return false;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
 }
