@@ -1,0 +1,51 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using SkyCD.Plugin.Ai.Description.Exceptions;
+using SkyCD.Plugin.Ai.Description.Sources;
+using SkyCD.SDK.Capabilities.Networking;
+
+namespace SkyCD.Plugin.Ai.Description.PackageManagers;
+
+internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClient)
+{
+    private readonly UvRuntime runtime = new(httpClient);
+    private static readonly Regex PackageSpec = new(@"\A(?<name>[a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:==|@)(?<version>[0-9][a-zA-Z0-9.+-]*)\z");
+
+    internal static bool Supports(string? package) => PackageSpec.IsMatch(package ?? string.Empty);
+
+    internal async Task<string> InstallAsync(string? packageSpec, string directory,
+        CancellationToken cancellationToken)
+    {
+        var match = PackageSpec.Match(packageSpec ?? string.Empty);
+        if (!match.Success) throw new UnsupportedAgentInstallerException();
+        var uv = await runtime.GetExecutableAsync(runtimeRoot, cancellationToken);
+        var package = match.Groups["name"].Value;
+        var scripts = Path.Combine(directory, "bin");
+        var start = new ProcessStartInfo(uv) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
+        start.Environment["UV_PYTHON_INSTALL_DIR"] = Path.Combine(runtimeRoot, "python");
+        start.Environment["UV_PYTHON_INSTALL_BIN"] = "false";
+        start.Environment["UV_PYTHON_NO_REGISTRY"] = "true";
+        start.Environment["UV_MANAGED_PYTHON"] = "true";
+        start.Environment.Remove("UV_NO_MANAGED_PYTHON");
+        start.Environment["UV_PYTHON_DOWNLOADS"] = "automatic";
+        start.Environment["UV_CACHE_DIR"] = Path.Combine(runtimeRoot, "cache");
+        start.Environment["UV_TOOL_DIR"] = Path.Combine(directory, "tools");
+        start.Environment["UV_TOOL_BIN_DIR"] = scripts;
+        foreach (var argument in new[] { "tool", "install", "--no-config", "--", package + "==" + match.Groups["version"].Value })
+            start.ArgumentList.Add(argument);
+        await InstallerProcess.RunAsync(start, "uv", cancellationToken);
+        var executable = ExecutableSearch.FindExecutable(package, [scripts]);
+        if (executable is null && Directory.Exists(scripts))
+        {
+            var candidates = Directory.EnumerateFiles(scripts).Where(ExecutableSearch.IsExecutable).Take(2).ToArray();
+            if (candidates.Length == 1) executable = candidates[0];
+        }
+        if (executable is null) throw new AmbiguousUvAgentLaunchFileException();
+        return Path.GetRelativePath(directory, executable);
+    }
+}

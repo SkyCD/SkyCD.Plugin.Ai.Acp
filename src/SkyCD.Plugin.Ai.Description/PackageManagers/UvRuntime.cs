@@ -9,10 +9,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Sources;
+using SkyCD.SDK.Capabilities.Networking;
 
-namespace SkyCD.Plugin.Ai.Description;
+namespace SkyCD.Plugin.Ai.Description.PackageManagers;
 
-public sealed partial class AiDescriptionPlugin
+internal sealed class UvRuntime(IHttpClient httpClient)
 {
     private const string LatestUvReleaseUrl = "https://api.github.com/repos/astral-sh/uv/releases/latest";
     private const int MaxUvReleaseMetadataBytes = 512 * 1024;
@@ -27,7 +28,7 @@ public sealed partial class AiDescriptionPlugin
         [property: JsonPropertyName("name")] string? Name,
         [property: JsonPropertyName("digest")] string? Digest);
 
-    private async Task<string> GetPrivateUvAsync(string runtimeRoot, CancellationToken cancellationToken)
+    internal async Task<string> GetExecutableAsync(string runtimeRoot, CancellationToken cancellationToken)
     {
         var target = AcpAgentRegistry.PlatformKey() switch
         {
@@ -42,7 +43,7 @@ public sealed partial class AiDescriptionPlugin
         var executableName = OperatingSystem.IsWindows() ? "uv.exe" : "uv";
         var destination = Path.Combine(runtimeRoot, $"uv-{target}");
         var executable = Path.Combine(destination, executableName);
-        if (File.Exists(executable) && IsExecutable(executable)) return executable;
+        if (File.Exists(executable) && ExecutableSearch.IsExecutable(executable)) return executable;
 
         var archiveName = OperatingSystem.IsWindows() ? $"uv-{target}.zip" : $"uv-{target}.tar.gz";
         var (uri, checksum) = await GetUvAssetAsync(archiveName, cancellationToken);
@@ -53,13 +54,14 @@ public sealed partial class AiDescriptionPlugin
         {
             var command = OperatingSystem.IsWindows() ? executableName : $"uv-{target}/{executableName}";
 
-            var stagedExecutable = await DownloadAndExtractExecutableAsync(uri, checksum, command, staging.FullName, cancellationToken);
+            var stagedExecutable = await AgentExecutableArchive.DownloadAsync(httpClient, uri, checksum, command,
+                staging.FullName, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
                 File.Move(stagedExecutable, executable, overwrite: true);
             }
-            catch (IOException) when (File.Exists(executable) && IsExecutable(executable))
+            catch (IOException) when (File.Exists(executable) && ExecutableSearch.IsExecutable(executable))
             {
                 // A concurrent install provisioned the runtime.
             }
@@ -68,7 +70,7 @@ public sealed partial class AiDescriptionPlugin
         }
         finally
         {
-            TryDeleteInstallDirectory(staging.FullName);
+            AgentInstallationDirectory.TryDeleteInstallDirectory(staging.FullName);
         }
     }
 
