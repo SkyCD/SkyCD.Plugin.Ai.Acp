@@ -16,6 +16,7 @@ using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
+using SkyCD.Plugin.Ai.Description.PackageManagers;
 using SkyCD.Plugin.Ai.Description.Sources;
 using SkyCD.SDK.Localization;
 
@@ -30,6 +31,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string dataDirectory;
     private readonly IHttpClient httpClient;
+    private readonly UvPackageManager uvPackageManager;
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
     private readonly IDescriptionSettingsStore settingsStore;
@@ -64,6 +66,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         settingsStore = appStore;
         this.generate = generate;
         this.httpClient = httpClient;
+        uvPackageManager = new UvPackageManager(Path.Combine(dataDirectory, "acp-python"), httpClient);
         service = new AcpDescriptionService(logger);
         this.translations = translations;
     }
