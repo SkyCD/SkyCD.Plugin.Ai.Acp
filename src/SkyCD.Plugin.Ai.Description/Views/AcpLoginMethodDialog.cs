@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using SkyCD.Plugin.Ai.Description.Models;
+using SkyCD.UI.Controls.Inputs;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.Description.Views;
@@ -18,9 +19,7 @@ internal sealed class AcpLoginMethodDialog : Window
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        var question = new TextBlock { Text = prompt, TextWrapping = TextWrapping.Wrap };
-        var choices = new StackPanel();
-        choices.Bind(StackPanel.SpacingProperty, choices.GetResourceObservable("SkySpaceXs"));
+        var choices = new RadioChoiceGroup { Label = prompt };
         var description = new TextBlock { TextWrapping = TextWrapping.Wrap };
         var ok = new Button { Content = LocalizationService.Current.Get(UiKeys.Ok), IsDefault = true, IsEnabled = false };
         var cancel = new Button { Content = LocalizationService.Current.Get(UiKeys.Cancel), IsCancel = true };
@@ -44,7 +43,7 @@ internal sealed class AcpLoginMethodDialog : Window
                 description.IsVisible = !string.IsNullOrWhiteSpace(method.Description);
                 ok.IsEnabled = true;
             };
-            choices.Children.Add(choice);
+            choices.Options.Add(choice);
             first ??= choice;
         }
 
@@ -67,7 +66,7 @@ internal sealed class AcpLoginMethodDialog : Window
             Children = { ok, cancel }
         };
         buttons.Bind(StackPanel.SpacingProperty, buttons.GetResourceObservable("SkySpaceSm"));
-        var content = new StackPanel { Children = { question, scroll, description, buttons } };
+        var content = new StackPanel { Children = { scroll, description, buttons } };
         content.Bind(StackPanel.MarginProperty, content.GetResourceObservable("SkyInsetMd"));
         content.Bind(StackPanel.SpacingProperty, content.GetResourceObservable("SkySpaceMd"));
         Content = content;
