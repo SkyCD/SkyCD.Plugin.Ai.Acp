@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using SkyCD.Plugin.Ai.Description.Models;
+using SkyCD.UI.Components.Localization;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.Description.Views;

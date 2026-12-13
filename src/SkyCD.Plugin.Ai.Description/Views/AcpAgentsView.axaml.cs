@@ -41,7 +41,7 @@ public partial class AcpAgentsView : UserControl
         if (storage is null) return;
         var files = await storage.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = LocalizationService.Current.Format(UiKeys.AcpFindExecutable, expected),
+            Title = LocalizationService.Current.Format(HostTextKeys.AcpFindExecutable, expected),
             AllowMultiple = false,
             FileTypeFilter = [new FilePickerFileType(expected) { Patterns = [expected] }]
         });

@@ -1,3 +1,4 @@
+using SkyCD.Plugin.Ai.Description.Models;
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -131,6 +132,6 @@ public sealed class AcpCapabilityTests
     {
         var descriptor = Assert.Single(AcpPluginFixture.Create("ai-descriptions.json", null).Configurations);
 
-        Assert.Equal(LocalizationService.Current.Get(UiKeys.AiGroup), descriptor.Group);
+        Assert.Equal(LocalizationService.Current.Get(HostTextKeys.AiGroup), descriptor.Group);
     }
 }
