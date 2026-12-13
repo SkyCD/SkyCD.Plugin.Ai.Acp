@@ -273,11 +273,30 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private static DescriptionGenerationPlan Unavailable(string reason) =>
         new(false, string.Empty, PluginVersion, null, "unknown", new DescriptionContextOptions(), reason);
 
-    private Task<DescriptionAgentOptions> LoadOptionsAsync(CancellationToken cancellationToken)
+    private async Task<DescriptionAgentOptions> LoadOptionsAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var options = settingsStore.Load() ?? throw new MissingDescriptionConfigurationException();
+        options = await WithPreferredNodeAsync(options, cancellationToken);
         options.Validate();
-        return Task.FromResult(options);
+        return options;
+    }
+
+    private async Task<DescriptionAgentOptions> WithPreferredNodeAsync(DescriptionAgentOptions options,
+        CancellationToken cancellationToken)
+    {
+        if (runtimes is null || !options.Enabled || options.Arguments.Count == 0 ||
+            !string.Equals(Path.GetFileNameWithoutExtension(options.Executable), "node", StringComparison.OrdinalIgnoreCase))
+            return options;
+
+        var entryPoint = options.Arguments[0];
+        var agentsFolder = Path.Combine(dataDirectory, "acp-agents") + Path.DirectorySeparatorChar;
+        if (!Path.IsPathFullyQualified(entryPoint) ||
+            !Path.GetFullPath(entryPoint).StartsWith(agentsFolder, StringComparison.Ordinal) || !File.Exists(entryPoint))
+            return options;
+
+        var runtime = await runtimes.ResolveAsync(RuntimeKind.NodeJs, minimumVersion: new Version(22, 0),
+            cancellationToken: cancellationToken);
+        return options with { Executable = runtime.ExecutablePath };
     }
 }
