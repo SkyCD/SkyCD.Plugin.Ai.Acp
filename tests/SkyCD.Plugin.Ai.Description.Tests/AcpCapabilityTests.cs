@@ -38,17 +38,17 @@ public sealed class AcpCapabilityTests
     }
 
     [Fact]
-    public void RegistryFailureUsesTheLocalizedDirectoryAndKeepsItsCause()
+    public void RegistryFailureUsesTheLocalizedMessageAndKeepsItsCause()
     {
         using var workspace = new TestWorkspace();
         var directory = workspace.Root;
         var plugin = new AiDescriptionPlugin(Path.Combine(directory, "ai-descriptions.json"), null,
             AcpPluginFixture.DefaultHttpClient, new FakeSettingsStorage(), translations: new LithuanianTranslations());
         var underlying = new IOException("Private I/O diagnostic.");
-        var failure = new RegistryDownloadDirectoryNotWritableException(directory, underlying);
+        var failure = new RegistryDownloadReadFailureException(underlying);
 
         Assert.Same(underlying, failure.InnerException);
-        Assert.Equal($"Nepavyko rašyti į ACP registro atsisiuntimo aplanką „{directory}“.", plugin.DescribeFailure(failure));
+        Assert.Equal("Nepavyko perskaityti atsisiunčiamo ACP registro.", plugin.DescribeFailure(failure));
         Assert.DoesNotContain(underlying.Message, plugin.DescribeFailure(failure));
     }
 
@@ -110,8 +110,8 @@ public sealed class AcpCapabilityTests
 
         public string Format(string key, params object[] arguments) => key switch
         {
-            "exceptions.sky_cd.plugin.ai.description.exceptions.registry_download_directory_not_writable_exception" =>
-                string.Format(CultureInfo.InvariantCulture, "Nepavyko rašyti į ACP registro atsisiuntimo aplanką „{0}“.", arguments),
+            "exceptions.sky_cd.plugin.ai.description.exceptions.registry_download_read_failure_exception" =>
+                "Nepavyko perskaityti atsisiunčiamo ACP registro.",
             "exceptions.sky_cd.plugin.ai.description.exceptions.agent_installer_exit_failure_exception" =>
                 string.Format(CultureInfo.InvariantCulture, "Diegimo programa „{0}“ baigė darbą su kodu {1}.", arguments),
             "exceptions.sky_cd.plugin.ai.description.exceptions.missing_description_configuration_exception" =>

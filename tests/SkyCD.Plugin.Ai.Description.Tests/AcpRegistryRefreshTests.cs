@@ -1,11 +1,11 @@
 using System;
 using System.IO;
-using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using Couchbase.Lite;
+using SkyCD.Core.Storage;
 using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.Plugin.Ai.Description;
 using SkyCD.Plugin.Ai.Description.Exceptions;
@@ -15,10 +15,6 @@ using Xunit;
 
 namespace SkyCD.Plugin.Ai.Description.Tests;
 
-/// <summary>
-/// Issue #1211: the ACP registry refresh downloads through the system temp path and only the
-/// validated cache lands in the configuration directory.
-/// </summary>
 public sealed class AcpRegistryRefreshTests : IDisposable
 {
     private readonly TestWorkspace workspace = new();
@@ -29,84 +25,110 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         {"version":"1.0","agents":[{"id":"demo","name":"Demo","version":"1","description":"d","icon":"https://cdn.agentclientprotocol.com/registry/v1/demo.svg","distribution":{"npx":{"package":"demo-pkg","args":[]}}}]}
         """;
 
+    private readonly FakeSettingsStorage storage = new();
+
     [Fact]
-    public async Task RefreshRegistry_PublishesCacheWithoutTempFilesBesideIt()
+    public async Task RefreshRegistry_StoresRegistryForAnotherPluginInstance()
     {
-        var leftoversBefore = TempDownloadFolders();
+        var databaseConfiguration = new DatabaseConfiguration { Directory = workspace.Root };
+        using (var database = new Database("application", databaseConfiguration))
+        {
+            var pluginStorage = new AppPluginStorageApi(database, "acp-description");
+            var plugin = AcpPluginFixture.Create(ConfigurationPath(), null, new RegistryHandler(RegistryJson), pluginStorage);
+
+            await plugin.RefreshRegistryAsync(CancellationToken.None);
+
+            Assert.Single(pluginStorage.OpenCollection(AppStorageAcpRegistryCache.CollectionName).GetAll());
+            Assert.Empty(pluginStorage.OpenCollection("acp-description-settings").GetAll());
+        }
+
+        var configurationDirectory = Path.GetDirectoryName(ConfigurationPath())!;
+        Assert.False(File.Exists(Path.Combine(configurationDirectory, AcpAgentRegistry.FileName)));
+        Assert.Single(Directory.GetFiles(Path.Combine(configurationDirectory, "acp-icons"), "*.svg"));
+
+        using var reopened = new Database("application", databaseConfiguration);
+        var offlinePlugin = AcpPluginFixture.Create(ConfigurationPath(), null,
+            settingsStorage: new AppPluginStorageApi(reopened, "acp-description"));
+        Assert.Equal("demo", Assert.Single(offlinePlugin.GetAgentSettings().Agents).RegistryId);
+    }
+
+    [Fact]
+    public async Task RefreshRegistry_ReplacesTheLegacyCacheForReaders()
+    {
+        var configurationDirectory = Path.GetDirectoryName(ConfigurationPath())!;
+        Directory.CreateDirectory(configurationDirectory);
+        File.WriteAllText(Path.Combine(configurationDirectory, AcpAgentRegistry.FileName),
+            RegistryJson.Replace("\"demo\"", "\"legacy\"", StringComparison.Ordinal));
         var plugin = RefreshPlugin(RegistryJson);
+        Assert.Equal("legacy", Assert.Single(plugin.GetAgentSettings().Agents).RegistryId);
 
         await plugin.RefreshRegistryAsync(CancellationToken.None);
 
-        var configurationDirectory = Path.GetDirectoryName(ConfigurationPath())!;
-        var cachePath = Path.Combine(configurationDirectory, AcpAgentRegistry.FileName);
-        Assert.True(File.Exists(cachePath));
-        Assert.Equal("demo", Assert.Single(AcpAgentRegistry.Load(cachePath).Agents).Id);
-        Assert.Single(Directory.GetFiles(Path.Combine(configurationDirectory, "acp-icons"), "*.svg"));
-        Assert.Empty(Directory.GetFiles(configurationDirectory, "*.tmp"));
-        Assert.Equal(leftoversBefore, TempDownloadFolders());
+        Assert.Equal("demo", Assert.Single(plugin.GetAgentSettings().Agents).RegistryId);
     }
 
     [Fact]
-    public async Task RefreshRegistry_EmptyRegistryFailsAndCleansTheTempFolder()
+    public async Task RefreshRegistry_EmptyRegistryLeavesLastGoodCopy()
     {
-        var leftoversBefore = TempDownloadFolders();
+        await RefreshPlugin(RegistryJson).RefreshRegistryAsync(CancellationToken.None);
         var plugin = RefreshPlugin("""{"version":"1.0","agents":[]}""");
 
-        var exception = await Assert.ThrowsAnyAsync<AcpRegistryException>(
-            () => plugin.RefreshRegistryAsync(CancellationToken.None));
+        await Assert.ThrowsAsync<EmptyAgentRegistryException>(() => plugin.RefreshRegistryAsync(CancellationToken.None));
 
-        Assert.Contains("no supported agents", exception.Message, StringComparison.Ordinal);
-        Assert.Equal(leftoversBefore, TempDownloadFolders());
+        Assert.Equal("demo", Assert.Single(plugin.GetAgentSettings().Agents).RegistryId);
     }
 
     [Fact]
-    public async Task RefreshRegistry_PublishFailureNamesTheCacheDirectory()
+    public async Task RefreshRegistry_RejectsOversizeDownloadBeforeSaving()
     {
-        var leftoversBefore = TempDownloadFolders();
-        var configurationDirectory = Path.GetDirectoryName(ConfigurationPath())!;
-        Directory.CreateDirectory(Path.Combine(configurationDirectory, AcpAgentRegistry.FileName));
-        var plugin = RefreshPlugin(RegistryJson);
+        var plugin = RefreshPlugin(new string(' ', AcpAgentRegistry.MaximumBytes + 1));
 
-        var exception = await Assert.ThrowsAnyAsync<AcpRegistryException>(
-            () => plugin.RefreshRegistryAsync(CancellationToken.None));
+        await Assert.ThrowsAsync<RegistryDownloadTooLargeException>(() => plugin.RefreshRegistryAsync(CancellationToken.None));
 
-        Assert.Contains(configurationDirectory, exception.Message, StringComparison.Ordinal);
-        Assert.Equal(leftoversBefore, TempDownloadFolders());
+        Assert.Empty(storage.RegistryCache.GetAll());
     }
 
     [Fact]
-    public async Task RefreshRegistry_FailedDownloadPropagatesAndCleansTheTempFolder()
+    public async Task RefreshRegistry_SaveFailureLeavesLastGoodCopy()
     {
-        var leftoversBefore = TempDownloadFolders();
-        var plugin = AcpPluginFixture.Create(ConfigurationPath(), (_, _, _) =>
-            Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
-            httpClient: new StatusHandler(HttpStatusCode.ServiceUnavailable));
+        await RefreshPlugin(RegistryJson).RefreshRegistryAsync(CancellationToken.None);
+        var failure = new InvalidOperationException("simulated storage failure");
+        storage.RegistryCache.OnUpsert = () => throw failure;
+        var plugin = RefreshPlugin(RegistryJson.Replace("\"demo\"", "\"other\"", StringComparison.Ordinal));
+
+        var exception = await Assert.ThrowsAsync<RegistryCacheSaveFailureException>(
+            () => plugin.RefreshRegistryAsync(CancellationToken.None));
+
+        Assert.Same(failure, exception.InnerException);
+        Assert.Equal("demo", Assert.Single(plugin.GetAgentSettings().Agents).RegistryId);
+    }
+
+    [Fact]
+    public async Task RefreshRegistry_FailedDownloadLeavesLastGoodCopy()
+    {
+        await RefreshPlugin(RegistryJson).RefreshRegistryAsync(CancellationToken.None);
+        var plugin = CreatePlugin(new StatusHandler(HttpStatusCode.ServiceUnavailable));
 
         await Assert.ThrowsAsync<HttpRequestException>(() => plugin.RefreshRegistryAsync(CancellationToken.None));
 
-        Assert.Equal(leftoversBefore, TempDownloadFolders());
+        Assert.Equal("demo", Assert.Single(plugin.GetAgentSettings().Agents).RegistryId);
     }
 
     [Fact]
-    public async Task RefreshRegistry_TempWriteFailureNamesTheDownloadDirectory()
+    public async Task RefreshRegistry_ReadFailureReportsTheDownload()
     {
-        var leftoversBefore = TempDownloadFolders();
-        var plugin = AcpPluginFixture.Create(ConfigurationPath(), (_, _, _) =>
-            Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
-            httpClient: new FailingReadHandler());
+        var plugin = CreatePlugin(new FailingReadHandler());
 
-        var exception = await Assert.ThrowsAnyAsync<AcpRegistryException>(
+        var exception = await Assert.ThrowsAsync<RegistryDownloadReadFailureException>(
             () => plugin.RefreshRegistryAsync(CancellationToken.None));
 
-        Assert.Contains("download directory", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("skycd-acp-registry-", exception.Message, StringComparison.Ordinal);
-        Assert.Equal(leftoversBefore, TempDownloadFolders());
+        Assert.IsType<IOException>(exception.InnerException);
+        Assert.Empty(storage.RegistryCache.GetAll());
     }
 
     [Fact]
-    public async Task RefreshRegistry_CancellationCleansTheTempFolder()
+    public async Task RefreshRegistry_CancellationDoesNotPublish()
     {
-        var leftoversBefore = TempDownloadFolders();
         var plugin = RefreshPlugin(RegistryJson);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
@@ -114,18 +136,15 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
             () => plugin.RefreshRegistryAsync(cancelled.Token));
 
-        Assert.Equal(leftoversBefore, TempDownloadFolders());
+        Assert.Empty(storage.RegistryCache.GetAll());
     }
 
-    private AiDescriptionPlugin RefreshPlugin(string registryJson) =>
-        AcpPluginFixture.Create(ConfigurationPath(), (_, _, _) =>
-            Task.FromResult(new GeneratedDescription("x", "x", null, "1.0", "1", "en", "test", "unknown", DateTimeOffset.UtcNow)),
-            httpClient: new RegistryHandler(registryJson));
+    private AiDescriptionPlugin RefreshPlugin(string registryJson) => CreatePlugin(new RegistryHandler(registryJson));
+
+    private AiDescriptionPlugin CreatePlugin(IHttpClient httpClient) =>
+        AcpPluginFixture.Create(ConfigurationPath(), null, httpClient, storage);
 
     private string ConfigurationPath() => Path.Combine(workspace.Root, "config", "ai-descriptions.json");
-
-    private static int TempDownloadFolders() =>
-        Directory.GetDirectories(Path.GetTempPath(), "skycd-acp-registry-*").Length;
 
     private sealed class RegistryHandler(string payload) : IHttpClient
     {

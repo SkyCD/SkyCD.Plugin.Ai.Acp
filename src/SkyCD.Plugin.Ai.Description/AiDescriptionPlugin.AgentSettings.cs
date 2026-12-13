@@ -17,80 +17,47 @@ public sealed partial class AiDescriptionPlugin
 {
     public async Task RefreshRegistryAsync(CancellationToken cancellationToken)
     {
-        var directory = dataDirectory;
-        Directory.CreateDirectory(directory);
-        var downloadFolder = Path.Combine(Path.GetTempPath(), "skycd-acp-registry-" + Guid.NewGuid().ToString("N"));
-        var temporaryPath = Path.Combine(downloadFolder, AcpAgentRegistry.FileName);
+        using var headersDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        headersDeadline.CancelAfter(TimeSpan.FromSeconds(20));
+        using var request = new HttpRequestMessage(HttpMethod.Get, AcpAgentRegistry.OfficialIndexUrl);
+        using var response = await httpClient.SendAsync(request, headersDeadline.Token);
+        response.EnsureSuccessStatusCode();
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        deadline.CancelAfter(TimeSpan.FromSeconds(20));
+        using var download = new MemoryStream();
         try
         {
-            AcpAgentRegistry registry;
-            try
+            await using var source = await response.Content.ReadAsStreamAsync(deadline.Token);
+            var buffer = new byte[8192];
+            int count;
+            while ((count = await source.ReadAsync(buffer, deadline.Token)) > 0)
             {
-                Directory.CreateDirectory(downloadFolder);
-                using var headersDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                headersDeadline.CancelAfter(TimeSpan.FromSeconds(20));
-                using var request = new HttpRequestMessage(HttpMethod.Get, AcpAgentRegistry.OfficialIndexUrl);
-                using var response = await httpClient.SendAsync(request, headersDeadline.Token);
-                response.EnsureSuccessStatusCode();
-                using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                deadline.CancelAfter(TimeSpan.FromSeconds(20));
-                await using var source = await response.Content.ReadAsStreamAsync(deadline.Token);
-                await using (var file = File.Create(temporaryPath))
-                {
-                    var buffer = new byte[8192];
-                    int count;
-                    while ((count = await source.ReadAsync(buffer, deadline.Token)) > 0)
-                    {
-                        if (file.Length + count > AcpAgentRegistry.MaximumBytes)
-                            throw new RegistryDownloadTooLargeException();
-                        await file.WriteAsync(buffer.AsMemory(0, count), deadline.Token);
-                    }
-                }
-
-                registry = AcpAgentRegistry.Load(temporaryPath);
-                if (registry.Agents.Count == 0)
-                    throw new EmptyAgentRegistryException();
-                cancellationToken.ThrowIfCancellationRequested();
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                throw new RegistryDownloadDirectoryNotWritableException(downloadFolder, exception);
-            }
-
-            // The validated download is published to the cache. Across volumes File.Move falls
-            // back to copy and delete, which is acceptable for a cache: a truncated copy fails
-            // AcpAgentRegistry.Load and is simply re-downloaded on the next refresh.
-            var cachePath = Path.Combine(directory, AcpAgentRegistry.FileName);
-            try
-            {
-                File.Move(temporaryPath, cachePath, overwrite: true);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                throw new RegistryCacheDirectoryNotWritableException(directory, exception);
-            }
-
-            try
-            {
-                await RefreshAgentIconsAsync(registry, directory, cancellationToken);
-            }
-            catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) &&
-                !cancellationToken.IsCancellationRequested)
-            {
-                // The registry itself is already published; an icon that cannot be written
-                // degrades to the agent card initials instead of failing the refresh.
+                if (download.Length + count > AcpAgentRegistry.MaximumBytes)
+                    throw new RegistryDownloadTooLargeException();
+                download.Write(buffer, 0, count);
             }
         }
-        finally
+        catch (IOException exception)
         {
-            try
-            {
-                Directory.Delete(downloadFolder, recursive: true);
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-            {
-                // Best effort: a leftover download folder must not mask the refresh result.
-            }
+            throw new RegistryDownloadReadFailureException(exception);
+        }
+
+        var content = download.GetBuffer().AsMemory(0, (int)download.Length);
+        var registry = AcpAgentRegistry.Parse(content);
+        if (registry.Agents.Count == 0)
+            throw new EmptyAgentRegistryException();
+        deadline.Token.ThrowIfCancellationRequested();
+        registryCache.Save(content.Span);
+
+        try
+        {
+            await RefreshAgentIconsAsync(registry, dataDirectory, cancellationToken);
+        }
+        catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) &&
+            !cancellationToken.IsCancellationRequested)
+        {
+            // The registry is already cached. Unavailable icons fall back to agent card initials.
         }
     }
 
@@ -98,7 +65,6 @@ public sealed partial class AiDescriptionPlugin
     {
         var options = ReadAgentSettings();
         var directory = dataDirectory;
-        var registryPath = Path.Combine(directory, AcpAgentRegistry.FileName);
         List<AcpAgentChoice> agents = [];
         string? status = null;
         var localDirectory = Path.Combine(directory, "acp-agents");
@@ -108,7 +74,7 @@ public sealed partial class AiDescriptionPlugin
                 .Concat((System.Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator))
                 .Where(Path.IsPathFullyQualified)
                 .ToArray();
-            foreach (var agent in AcpAgentRegistry.Load(registryPath).Agents)
+            foreach (var agent in registryCache.Load().Agents)
             {
                 var executable = ExecutableSearch.FindExecutable(agent.BinaryCommand, searchDirectories);
                 var npmChoice = executable is null ? NpmPackageManager.FindInstalledAgent(agent, searchDirectories) : null;

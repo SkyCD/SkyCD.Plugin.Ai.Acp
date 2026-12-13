@@ -55,6 +55,12 @@ public sealed class AcpAgentRegistry
         {
             throw new RegistryCacheReadFailureException();
         }
+        return Parse(content);
+    }
+
+    internal static AcpAgentRegistry Parse(ReadOnlyMemory<byte> content)
+    {
+        if (content.Length > MaximumBytes) throw new RegistryCacheTooLargeException();
         JsonDocument document;
         try
         {
