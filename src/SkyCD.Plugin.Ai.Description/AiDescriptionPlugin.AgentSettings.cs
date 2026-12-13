@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
@@ -17,42 +16,11 @@ public sealed partial class AiDescriptionPlugin
 {
     public async Task RefreshRegistryAsync(CancellationToken cancellationToken)
     {
-        using var headersDeadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        headersDeadline.CancelAfter(TimeSpan.FromSeconds(20));
-        using var request = new HttpRequestMessage(HttpMethod.Get, AcpAgentRegistry.OfficialIndexUrl);
-        using var response = await httpClient.SendAsync(request, headersDeadline.Token);
-        response.EnsureSuccessStatusCode();
-
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        deadline.CancelAfter(TimeSpan.FromSeconds(20));
-        using var download = new MemoryStream();
-        try
-        {
-            await using var source = await response.Content.ReadAsStreamAsync(deadline.Token);
-            var buffer = new byte[8192];
-            int count;
-            while ((count = await source.ReadAsync(buffer, deadline.Token)) > 0)
-            {
-                if (download.Length + count > AcpAgentRegistry.MaximumBytes)
-                    throw new RegistryDownloadTooLargeException();
-                download.Write(buffer, 0, count);
-            }
-        }
-        catch (IOException exception)
-        {
-            throw new RegistryDownloadReadFailureException(exception);
-        }
-
-        var content = download.GetBuffer().AsMemory(0, (int)download.Length);
-        var registry = AcpAgentRegistry.Parse(content);
-        if (registry.Agents.Count == 0)
-            throw new EmptyAgentRegistryException();
-        deadline.Token.ThrowIfCancellationRequested();
-        registryCache.Save(content.Span);
+        var agents = await registrySource.RefreshAsync(cancellationToken);
 
         try
         {
-            await RefreshAgentIconsAsync(registry, dataDirectory, cancellationToken);
+            await RefreshAgentIconsAsync(agents, dataDirectory, cancellationToken);
         }
         catch (Exception exception) when ((exception is IOException or UnauthorizedAccessException) &&
             !cancellationToken.IsCancellationRequested)
@@ -74,7 +42,7 @@ public sealed partial class AiDescriptionPlugin
                 .Concat((System.Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator))
                 .Where(Path.IsPathFullyQualified)
                 .ToArray();
-            foreach (var agent in registryCache.Load().Agents)
+            foreach (var agent in registrySource.GetAgents())
             {
                 var executable = ExecutableSearch.FindExecutable(agent.BinaryCommand, searchDirectories);
                 var npmChoice = executable is null ? NpmPackageManager.FindInstalledAgent(agent, searchDirectories) : null;

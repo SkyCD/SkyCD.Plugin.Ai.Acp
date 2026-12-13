@@ -38,7 +38,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
 
             await plugin.RefreshRegistryAsync(CancellationToken.None);
 
-            Assert.Single(pluginStorage.OpenCollection(AppStorageAcpRegistryCache.CollectionName).GetAll());
+            Assert.Single(pluginStorage.OpenCollection(AcpRegistrySource.CollectionName).GetAll());
             Assert.Empty(pluginStorage.OpenCollection("acp-description-settings").GetAll());
         }
 

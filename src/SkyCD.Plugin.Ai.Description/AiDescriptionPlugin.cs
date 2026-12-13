@@ -35,7 +35,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
     private readonly IDescriptionSettingsStore settingsStore;
-    private readonly AppStorageAcpRegistryCache registryCache;
+    private readonly AcpRegistrySource registrySource;
     private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate;
     private readonly AcpDescriptionService service;
 
@@ -65,8 +65,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         var appStore = new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection(SettingsCollectionName));
         TryMigrateLegacySettings(configurationPath, appStore);
         settingsStore = appStore;
-        registryCache = new AppStorageAcpRegistryCache(settingsStorage.OpenCollection(AppStorageAcpRegistryCache.CollectionName),
-            Path.Combine(dataDirectory, AcpAgentRegistry.FileName));
+        registrySource = new AcpRegistrySource(httpClient, settingsStorage, dataDirectory);
         this.generate = generate;
         this.httpClient = httpClient;
         uvPackageManager = new UvPackageManager(Path.Combine(dataDirectory, "acp-python"), httpClient);
@@ -195,7 +194,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
 
         try
         {
-            var agent = registryCache.Load().Find(options.RegistryId);
+            var agent = registrySource.FindAgent(options.RegistryId);
             if (agent is null)
             {
                 return null;
