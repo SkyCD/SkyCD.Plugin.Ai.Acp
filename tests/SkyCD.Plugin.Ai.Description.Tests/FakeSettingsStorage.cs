@@ -12,10 +12,12 @@ internal sealed class FakeSettingsStorage : IPluginDatabaseService
     public List<string> OpenedCollections { get; } = [];
     public FakeCollection Collection { get; } = new("acp-description-settings");
 
+    public FakeCollection RegistryCache { get; } = new("acp-registry-cache");
+
     public IPluginCollection OpenCollection(string name)
     {
         OpenedCollections.Add(name);
-        return Collection;
+        return name == RegistryCache.Name ? RegistryCache : Collection;
     }
 
     public IPluginTemporaryCollection CreateTemporaryCollection(string name) =>

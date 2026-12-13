@@ -54,7 +54,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
 
         Assert.Equal("legacy-model", second.GetPlan().Model);
         Assert.Equal(rewritten, File.ReadAllText(SettingsFile));
-        Assert.Equal(["acp-description-settings", "acp-description-settings"], storage.OpenedCollections);
+        Assert.Equal(["acp-description-settings", "acp-registry-cache", "acp-description-settings", "acp-registry-cache"], storage.OpenedCollections);
     }
 
     [Fact]
@@ -66,7 +66,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
 
         first.SaveAgentSettings(new AcpAgentChoice("Agent", executable, ["--acp"]), activate: true);
 
-        Assert.Equal(["acp-description-settings"], storage.OpenedCollections);
+        Assert.Equal(["acp-description-settings", "acp-registry-cache"], storage.OpenedCollections);
         Assert.False(Directory.Exists(Path.GetDirectoryName(SettingsFile)));
 
         var second = CreatePlugin(storage);

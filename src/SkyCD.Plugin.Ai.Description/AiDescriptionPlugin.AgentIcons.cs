@@ -16,7 +16,8 @@ public sealed partial class AiDescriptionPlugin
 {
     private const int MaxIconBytes = 32 * 1024;
 
-    private async Task RefreshAgentIconsAsync(AcpAgentRegistry registry, string directory, CancellationToken cancellationToken)
+    private async Task RefreshAgentIconsAsync(IReadOnlyList<AcpRegistryAgent> agents, string directory,
+        CancellationToken cancellationToken)
     {
         var icons = Path.Combine(directory, "acp-icons");
         Directory.CreateDirectory(icons);
@@ -24,7 +25,7 @@ public sealed partial class AiDescriptionPlugin
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
         try
         {
-            await Parallel.ForEachAsync(registry.Agents, new ParallelOptions
+            await Parallel.ForEachAsync(agents, new ParallelOptions
             {
                 MaxDegreeOfParallelism = 8,
                 CancellationToken = deadline.Token

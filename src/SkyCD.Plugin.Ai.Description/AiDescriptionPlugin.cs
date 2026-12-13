@@ -35,6 +35,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
     private readonly IDescriptionSettingsStore settingsStore;
+    private readonly AcpRegistrySource registrySource;
     private readonly Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate;
     private readonly AcpDescriptionService service;
 
@@ -64,6 +65,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         var appStore = new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection(SettingsCollectionName));
         TryMigrateLegacySettings(configurationPath, appStore);
         settingsStore = appStore;
+        registrySource = new AcpRegistrySource(httpClient, settingsStorage, dataDirectory);
         this.generate = generate;
         this.httpClient = httpClient;
         uvPackageManager = new UvPackageManager(Path.Combine(dataDirectory, "acp-python"), httpClient);
@@ -78,14 +80,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
             return exception.Message;
         }
 
-        var path = exception switch
-        {
-            RegistryDownloadDirectoryNotWritableException download => download.Directory,
-            RegistryCacheDirectoryNotWritableException cache => cache.Directory,
-            _ => null
-        };
-        return (path is null ? translations.FindExceptionTranslation(exception)
-            : translations.FindExceptionTranslation(exception, path)) ?? exception.Message;
+        return translations.FindExceptionTranslation(exception) ?? exception.Message;
     }
 
     private static void TryMigrateLegacySettings(string configurationPath, AppStorageDescriptionSettingsStore appStore)
@@ -199,8 +194,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
 
         try
         {
-            var agent = AcpAgentRegistry.Load(Path.Combine(dataDirectory, AcpAgentRegistry.FileName))
-                .Find(options.RegistryId);
+            var agent = registrySource.FindAgent(options.RegistryId);
             if (agent is null)
             {
                 return null;

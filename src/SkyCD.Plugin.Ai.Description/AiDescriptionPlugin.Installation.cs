@@ -66,7 +66,7 @@ public sealed partial class AiDescriptionPlugin
     private async Task<AcpAgentChoice> InstallAgentCoreAsync(string registryId, bool update, CancellationToken cancellationToken)
     {
         var directory = dataDirectory;
-        var agent = AcpAgentRegistry.Load(Path.Combine(directory, AcpAgentRegistry.FileName)).Find(registryId)
+        var agent = registrySource.FindAgent(registryId)
             ?? throw new AgentRemovedFromRegistryException();
         var local = Path.Combine(directory, "acp-agents");
         var previous = ReadManagedLaunch(local, agent.Id);
