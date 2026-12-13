@@ -6,7 +6,8 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using SkyCD.Plugin.Ai.Description.Models;
-using SkyCD.UI.Controls.Dialogs;
+using QuestionDialog = SkyCD.UI.Controls.Dialogs.QuestionDialog;
+using SkyCD.UI.Dialogs;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.Description.Views;
@@ -97,15 +98,16 @@ public partial class AcpAgentsView : UserControl
                 Named("dialog.options.acp_login_method.title", "Sign in to {0}", agent.Name),
                 viewModel.LoginText("window.options.acp_login.method_prompt", "How would you like to sign in?"),
                 methods).ShowDialog<AcpAuthenticationMethod?>(owner),
-            method => QuestionDialog.ShowAsync(owner,
+            method => QuestionDialog.ShowAsync(
                 Named("dialog.options.acp_terminal_login.title", "Sign in to {0} in a terminal", agent.Name),
                 Named("message.options.acp_terminal_login.prompt", "Open a terminal to sign in using {0}?", method.Name)
                 + "\n\n" + string.Format(viewModel.LoginText("message.options.acp_terminal_login.details",
                     "Added arguments: {0}\nAdded environment: {1}"),
-                    JsonSerializer.Serialize(method.Arguments), JsonSerializer.Serialize(method.Environment))),
-            () => QuestionDialog.ShowAsync(owner,
+                    JsonSerializer.Serialize(method.Arguments), JsonSerializer.Serialize(method.Environment)),
+                QuestionIcon.Warning),
+            () => QuestionDialog.ShowAsync(
                 Named("dialog.options.acp_logout.title", "Sign out of {0}", agent.Name),
-                Named("message.options.acp_logout.prompt", "Sign out of {0}?", agent.Name)));
+                Named("message.options.acp_logout.prompt", "Sign out of {0}?", agent.Name), QuestionIcon.Question));
     }
 
     private void OnSelectAcpAgentClicked(object? sender, RoutedEventArgs e)
