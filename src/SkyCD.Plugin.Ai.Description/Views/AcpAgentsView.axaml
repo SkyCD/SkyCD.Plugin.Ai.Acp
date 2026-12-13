@@ -1,10 +1,10 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:converters="using:Avalonia.Data.Converters"
-             xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI"
+             xmlns:i18n="clr-namespace:SkyCD.UI.Localization;assembly=SkyCD.UI.Localization"
              xmlns:models="clr-namespace:SkyCD.Plugin.Ai.Description.Models"
              xmlns:views="clr-namespace:SkyCD.Plugin.Ai.Description.Views"
-             xmlns:search="clr-namespace:SkyCD.UI.Controls.SearchTextBox;assembly=SkyCD.UI"
+             xmlns:search="clr-namespace:SkyCD.UI.Controls.SearchTextBox;assembly=SkyCD.UI.Components"
              x:Class="SkyCD.Plugin.Ai.Description.Views.AcpAgentsView"
              x:DataType="views:AcpAgentsPageViewModel">
     <UserControl.Styles>
@@ -23,7 +23,7 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.acpUseAgent">
-            <Setter Property="Content" Value="{i18n:Translate {x:Static i18n:UiKeys.UseAcpAgent}}" />
+            <Setter Property="Content" Value="{i18n:Translate core.window.general.use_acp_agent}" />
         </Style>
         <Style Selector="Border.acpAgentCard.selected Button.acpUseAgent">
             <Setter Property="IsEnabled" Value="False" />
@@ -40,7 +40,7 @@
                     </Setter>
                 </ControlTheme>
             </Setter>
-            <Setter Property="Content" Value="{i18n:Translate {x:Static i18n:UiKeys.AcpAgentSelected}}" />
+            <Setter Property="Content" Value="{i18n:Translate core.window.general.acp_agent_selected}" />
         </Style>
     </UserControl.Styles>
 
@@ -103,17 +103,17 @@
                                 </Button.Content>
                             </Button>
                             <Button IsVisible="{Binding CanInstall}" Click="OnInstallAcpAgentClicked"
-                                    Content="{i18n:Translate {x:Static i18n:UiKeys.InstallAcpAgent}}" />
+                                    Content="{i18n:Translate core.window.general.install_acp_agent}" />
                             <Button IsVisible="{Binding CanUpdate}" Click="OnInstallAcpAgentClicked"
                                     ToolTip.Tip="{Binding RegistryVersion}"
-                                    Content="{i18n:Translate {x:Static i18n:UiKeys.UpdateAcpAgent}}" />
+                                    Content="{i18n:Translate core.window.general.update_acp_agent}" />
                             <Button IsVisible="{Binding IsManaged}" Click="OnUninstallAcpAgentClicked"
-                                    Content="{i18n:Translate {x:Static i18n:UiKeys.UninstallAcpAgent}}" />
+                                    Content="{i18n:Translate core.window.general.uninstall_acp_agent}" />
                             <Button IsVisible="{Binding CanLocateExecutable}" Click="OnBrowseAcpAgentClicked"
                                     ToolTip.Tip="{Binding ExpectedExecutable}"
-                                    Content="{i18n:Translate {x:Static i18n:UiKeys.LocateAcpAgent}}" />
+                                    Content="{i18n:Translate core.window.general.locate_acp_agent}" />
                             <TextBlock IsVisible="{Binding !HasAvailableAction}" Opacity="0.7"
-                                       Text="{i18n:Translate {x:Static i18n:UiKeys.AcpAgentUnavailable}}" />
+                                       Text="{i18n:Translate core.message.general.acp_agent_unavailable}" />
                         </WrapPanel>
                     </Grid>
                 </Grid>
@@ -123,7 +123,7 @@
 
     <Grid RowDefinitions="Auto,Auto,*"
           RowSpacing="{DynamicResource SkySpaceSm}">
-        <search:SearchTextBox PlaceholderText="{i18n:Translate {x:Static i18n:UiKeys.SearchAcpAgents}}"
+        <search:SearchTextBox PlaceholderText="{i18n:Translate core.dialog.find.acp_agents}"
                               Text="{Binding AcpSearchText, UpdateSourceTrigger=PropertyChanged}"
                               IsEnabled="{Binding !IsAcpLoading}" />
 
@@ -140,12 +140,12 @@
                 <ScrollViewer IsVisible="{Binding !IsAcpLoading}"
                               HorizontalScrollBarVisibility="Disabled">
                     <StackPanel Margin="{DynamicResource SkyInsetMd}" Spacing="{DynamicResource SkySpaceSm}">
-                        <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.AcpAgentInstalled}}" IsVisible="{Binding HasInstalledAcpAgents}"
+                        <TextBlock Text="{i18n:Translate core.window.general.acp_agent_installed}" IsVisible="{Binding HasInstalledAcpAgents}"
                                    FontWeight="SemiBold" />
                         <ItemsControl ItemsSource="{Binding InstalledAcpAgents}" IsVisible="{Binding HasInstalledAcpAgents}"
                                       ItemTemplate="{StaticResource AcpAgentCardTemplate}"
                                       ItemsPanel="{StaticResource AcpAgentCardsPanel}" />
-                        <TextBlock Text="{i18n:Translate {x:Static i18n:UiKeys.AcpAgentsAvailable}}" IsVisible="{Binding HasAvailableAcpAgents}"
+                        <TextBlock Text="{i18n:Translate core.window.general.acp_agents_available}" IsVisible="{Binding HasAvailableAcpAgents}"
                                    FontWeight="SemiBold" Margin="{DynamicResource SkyGapTopSm}" />
                         <ItemsControl ItemsSource="{Binding AvailableAcpAgents}" IsVisible="{Binding HasAvailableAcpAgents}"
                                       ItemTemplate="{StaticResource AcpAgentCardTemplate}"
@@ -154,7 +154,7 @@
                 </ScrollViewer>
                 <Grid IsVisible="{Binding !IsAcpLoading}">
                     <TextBlock IsVisible="{Binding HasNoMatchingAcpAgents}"
-                               Text="{i18n:Translate {x:Static i18n:UiKeys.NoMatchingAcpAgents}}"
+                               Text="{i18n:Translate core.window.general.no_matching_acp_agents}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.75" />
                 </Grid>
                 <StackPanel IsVisible="{Binding IsAcpLoading}" HorizontalAlignment="Center"

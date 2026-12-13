@@ -74,7 +74,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         ? SelectedAcpAgent : null;
     public bool HasAcpRegistryStatus => !string.IsNullOrWhiteSpace(AcpRegistryStatus);
     public bool HasAcpAlert => !string.IsNullOrWhiteSpace(AcpAlertMessage);
-    public string AcpLoadingLabel => AcpOperationLabel ?? LocalizationService.Current.Get(UiKeys.LoadingAcpAgents);
+    public string AcpLoadingLabel => AcpOperationLabel ?? LocalizationService.Current.Get(HostTextKeys.LoadingAcpAgents);
 
     [ObservableProperty]
     private AcpAgentChoice? selectedAcpAgent;
@@ -134,7 +134,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
 
         if (!selected.IsInstalled)
         {
-            AcpAlertMessage = LocalizationService.Current.Get(UiKeys.ChooseInstalledAcpAgent);
+            AcpAlertMessage = LocalizationService.Current.Get(HostTextKeys.ChooseInstalledAcpAgent);
             return new PluginConfigurationResult { Success = false, Error = AcpAlertMessage };
         }
 
@@ -146,7 +146,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         catch (Exception exception) when (exception is InvalidOperationException or IOException
                                                or UnauthorizedAccessException or JsonException)
         {
-            AcpAlertMessage = LocalizationService.Current.Format(UiKeys.AcpSettingsSaveError, describeFailure(exception));
+            AcpAlertMessage = LocalizationService.Current.Format(HostTextKeys.AcpSettingsSaveError, describeFailure(exception));
             return new PluginConfigurationResult { Success = false, Error = AcpAlertMessage };
         }
     }
@@ -305,7 +305,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
             exception is HttpRequestException or IOException or UnauthorizedAccessException
                 or InvalidOperationException or OperationCanceledException)
         {
-            AcpAlertMessage = LocalizationService.Current.Format(UiKeys.AcpRegistryDownloadError, describeFailure(exception));
+            AcpAlertMessage = LocalizationService.Current.Format(HostTextKeys.AcpRegistryDownloadError, describeFailure(exception));
         }
     }
 
@@ -319,9 +319,9 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
 
         var (allowed, progressKey, errorKey) = operation switch
         {
-            AcpAgentOperation.Update => (agent.CanUpdate, UiKeys.UpdatingAcpAgent, UiKeys.AcpAgentUpdateError),
-            AcpAgentOperation.Uninstall => (agent.IsManaged, UiKeys.UninstallingAcpAgent, UiKeys.AcpAgentUninstallError),
-            _ => (agent.CanInstall, UiKeys.InstallingAcpAgent, UiKeys.AcpAgentInstallError)
+            AcpAgentOperation.Update => (agent.CanUpdate, HostTextKeys.UpdatingAcpAgent, HostTextKeys.AcpAgentUpdateError),
+            AcpAgentOperation.Uninstall => (agent.IsManaged, HostTextKeys.UninstallingAcpAgent, HostTextKeys.AcpAgentUninstallError),
+            _ => (agent.CanInstall, HostTextKeys.InstallingAcpAgent, HostTextKeys.AcpAgentInstallError)
         };
         if (!allowed)
         {
@@ -405,7 +405,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         catch (Exception exception) when (exception is InvalidOperationException or IOException
                                                or UnauthorizedAccessException or JsonException)
         {
-            AcpRegistryStatus = LocalizationService.Current.Format(UiKeys.AcpSettingsLoadError, describeFailure(exception));
+            AcpRegistryStatus = LocalizationService.Current.Format(HostTextKeys.AcpSettingsLoadError, describeFailure(exception));
         }
     }
 
@@ -414,7 +414,7 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (!string.Equals(Path.GetFileName(path), agent.ExpectedExecutable, comparison) || !File.Exists(path))
         {
-            AcpAlertMessage = LocalizationService.Current.Format(UiKeys.AcpFindExecutable, agent.ExpectedExecutable ?? string.Empty);
+            AcpAlertMessage = LocalizationService.Current.Format(HostTextKeys.AcpFindExecutable, agent.ExpectedExecutable ?? string.Empty);
             return;
         }
 
