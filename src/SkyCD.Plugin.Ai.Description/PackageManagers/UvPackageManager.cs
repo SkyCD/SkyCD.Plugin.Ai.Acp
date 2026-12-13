@@ -8,10 +8,11 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Sources;
 using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Ai.Description.PackageManagers;
 
-internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClient)
+internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClient, IRuntimeService? runtimes)
 {
     private readonly UvRuntime runtime = new(httpClient);
     private static readonly Regex PackageSpec = new(@"\A(?<name>[a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:(?:==|@)(?<version>[0-9][a-zA-Z0-9.+-]*))?\z");
@@ -23,7 +24,9 @@ internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClien
     {
         var match = PackageSpec.Match(packageSpec ?? string.Empty);
         if (!match.Success) throw new UnsupportedAgentInstallerException();
-        var uv = await runtime.GetExecutableAsync(runtimeRoot, cancellationToken);
+        var python = runtimes is null ? null : await runtimes.ResolveAsync(RuntimeKind.Python,
+            minimumVersion: new Version(3, 10), cancellationToken: cancellationToken);
+        var uv = python?.PackageManagerPath ?? await runtime.GetExecutableAsync(runtimeRoot, cancellationToken);
         var package = match.Groups["name"].Value;
         var scripts = Path.Combine(directory, "bin");
         var start = new ProcessStartInfo(uv) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
@@ -34,6 +37,13 @@ internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClien
         start.Environment.Remove("UV_NO_MANAGED_PYTHON");
         start.Environment["UV_PYTHON_DOWNLOADS"] = "automatic";
         start.Environment["UV_CACHE_DIR"] = Path.Combine(runtimeRoot, "cache");
+        if (python is not null)
+        {
+            foreach (var argument in python.PackageManagerArguments) start.ArgumentList.Add(argument);
+            start.Environment["UV_PYTHON"] = python.ExecutablePath;
+            start.Environment["UV_PYTHON_DOWNLOADS"] = "never";
+            start.Environment.Remove("UV_MANAGED_PYTHON");
+        }
         start.Environment["UV_TOOL_DIR"] = Path.Combine(directory, "tools");
         start.Environment["UV_TOOL_BIN_DIR"] = scripts;
         var version = match.Groups["version"];

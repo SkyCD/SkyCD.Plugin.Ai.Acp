@@ -7,6 +7,12 @@ namespace SkyCD.Plugin.Ai.Description.Sources;
 
 internal static class ExecutableSearch
 {
+    internal static string? GetNodePathOverride(string executable) =>
+        string.Equals(Path.GetFileNameWithoutExtension(executable), "node", StringComparison.OrdinalIgnoreCase) &&
+        Path.GetDirectoryName(executable) is { Length: > 0 } directory
+            ? directory + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH")
+            : null;
+
     internal static string[] SystemSearchDirectories() => (System.Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
         .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
         .Where(Path.IsPathFullyQualified).ToArray();

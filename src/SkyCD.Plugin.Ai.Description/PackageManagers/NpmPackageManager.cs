@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Sources;
 using SkyCD.Plugin.Ai.Description.Models;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Ai.Description.PackageManagers;
 
@@ -22,17 +23,22 @@ internal static class NpmPackageManager
         ExecutableSearch.FindExecutable("node", searchDirectories ?? ExecutableSearch.SystemSearchDirectories());
 
     internal static async Task<string> InstallAsync(string? packageSpec, string directory,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, RuntimeInstallation? runtime = null)
     {
         var package = packageSpec ?? string.Empty;
         var match = PackageSpec.Match(package);
         if (!match.Success) throw new UnsupportedAgentInstallerException();
         var search = ExecutableSearch.SystemSearchDirectories();
-        var node = FindNodeExecutable(search) ?? throw new MissingNpmInstallerException();
-        var npm = OperatingSystem.IsWindows() ? node : ExecutableSearch.FindExecutable("npm", search);
+        var node = runtime?.ExecutablePath ?? FindNodeExecutable(search) ?? throw new MissingNpmInstallerException();
+        var npm = runtime?.PackageManagerPath ?? (OperatingSystem.IsWindows() ? node : ExecutableSearch.FindExecutable("npm", search));
         if (npm is null) throw new MissingNpmInstallerException();
         var start = new ProcessStartInfo(npm) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
-        if (OperatingSystem.IsWindows())
+        start.Environment["PATH"] = Path.GetDirectoryName(node) + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
+        if (runtime is not null)
+        {
+            foreach (var argument in runtime.PackageManagerArguments) start.ArgumentList.Add(argument);
+        }
+        else if (OperatingSystem.IsWindows())
         {
             var npmScript = Path.Combine(Path.GetDirectoryName(node)!, "node_modules", "npm", "bin", "npm-cli.js");
             if (!File.Exists(npmScript)) throw new MissingNpmInstallerException();

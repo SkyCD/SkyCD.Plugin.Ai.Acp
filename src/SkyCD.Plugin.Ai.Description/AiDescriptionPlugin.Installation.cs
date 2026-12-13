@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
 using SkyCD.Plugin.Ai.Description.PackageManagers;
@@ -20,6 +21,7 @@ public sealed partial class AiDescriptionPlugin
     private sealed record ManagedLaunch(string Directory, string EntryPoint, bool UsesNode, IReadOnlyList<string> Arguments)
     {
         public string? Version { get; init; }
+        public string? NodePath { get; init; }
         public string? RegistryId { get; init; }
         public string? Name { get; init; }
     }
@@ -222,7 +224,7 @@ public sealed partial class AiDescriptionPlugin
     {
         var entryPoint = AgentInstallationDirectory.SafeChildPath(ManagedDirectory(directory, launch), launch.EntryPoint);
         var executable = File.Exists(entryPoint)
-            ? launch.UsesNode ? NpmPackageManager.FindNodeExecutable() : ExecutableSearch.IsExecutable(entryPoint) ? entryPoint : null
+            ? launch.UsesNode ? ResolveManagedNode(launch.NodePath) : ExecutableSearch.IsExecutable(entryPoint) ? entryPoint : null
             : null;
         return new AcpAgentChoice(name, executable, launch.UsesNode ? [entryPoint, .. launch.Arguments] : launch.Arguments)
         {
@@ -231,6 +233,11 @@ public sealed partial class AiDescriptionPlugin
             InstalledVersion = launch.Version
         };
     }
+
+    private static string? ResolveManagedNode(string? path) =>
+        path is not null && Path.IsPathFullyQualified(path) && ExecutableSearch.IsExecutable(path)
+            ? path
+            : NpmPackageManager.FindNodeExecutable();
 
     private static string ReceiptPath(string directory, string id) => Path.Combine(directory,
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id))) + ".json");
@@ -259,8 +266,10 @@ public sealed partial class AiDescriptionPlugin
 
         if (NpmPackageManager.Supports(agent.NpmPackage))
         {
-            var script = await NpmPackageManager.InstallAsync(agent.NpmPackage, directory, cancellationToken);
-            return new ManagedLaunch(name, script, true, agent.NpmArguments);
+            var node = runtimes is null ? null : await runtimes.ResolveAsync(RuntimeKind.NodeJs,
+                minimumVersion: new Version(22, 0), cancellationToken: cancellationToken);
+            var script = await NpmPackageManager.InstallAsync(agent.NpmPackage, directory, cancellationToken, node);
+            return new ManagedLaunch(name, script, true, agent.NpmArguments) { NodePath = node?.ExecutablePath };
         }
 
         var launcher = await uvPackageManager.InstallAsync(agent.UvPackage, directory, cancellationToken);

@@ -65,6 +65,8 @@ public sealed class AcpDescriptionService
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
+        if (ExecutableSearch.GetNodePathOverride(options.Executable) is { } path)
+            start.Environment["PATH"] = path;
         foreach (var argument in options.Arguments) start.ArgumentList.Add(argument);
         foreach (var pair in options.Environment) start.Environment[pair.Key] = pair.Value;
         var process = new Process { StartInfo = start };

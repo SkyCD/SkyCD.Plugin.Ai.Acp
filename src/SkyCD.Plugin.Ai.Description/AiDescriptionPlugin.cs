@@ -32,6 +32,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly string dataDirectory;
     private readonly IHttpClient httpClient;
     private readonly UvPackageManager uvPackageManager;
+    private readonly IRuntimeService? runtimes;
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
     private readonly IDescriptionSettingsStore settingsStore;
@@ -46,16 +47,17 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly ITranslationProvider? translations;
 
     public AiDescriptionPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient,
-        ITranslationProvider? translations = null) : this(
+        ITranslationProvider? translations = null, IRuntimeService? runtimes = null) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
-        null, httpClient, settingsStorage, logger, translations)
+        null, httpClient, settingsStorage, logger, translations, runtimes)
     {
     }
 
     internal AiDescriptionPlugin(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         IHttpClient httpClient,
-        IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationProvider? translations = null)
+        IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationProvider? translations = null,
+        IRuntimeService? runtimes = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
         ArgumentNullException.ThrowIfNull(httpClient);
@@ -68,7 +70,8 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         registrySource = new AcpRegistrySource(httpClient, settingsStorage, dataDirectory);
         this.generate = generate;
         this.httpClient = httpClient;
-        uvPackageManager = new UvPackageManager(Path.Combine(dataDirectory, "acp-python"), httpClient);
+        this.runtimes = runtimes;
+        uvPackageManager = new UvPackageManager(Path.Combine(dataDirectory, "acp-python"), httpClient, runtimes);
         service = new AcpDescriptionService(logger);
         this.translations = translations;
     }
