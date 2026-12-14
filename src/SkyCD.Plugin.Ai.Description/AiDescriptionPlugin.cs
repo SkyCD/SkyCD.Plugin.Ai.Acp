@@ -16,7 +16,7 @@ using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
-using SkyCD.Plugin.Ai.Description.PackageManagers;
+using SkyCD.Plugin.Ai.Description.AgentInstallers;
 using SkyCD.Plugin.Ai.Description.Sources;
 using SkyCD.SDK.Localization;
 
@@ -31,7 +31,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string dataDirectory;
     private readonly IHttpClient httpClient;
-    private readonly UvPackageManager uvPackageManager;
+    private readonly UvAgentInstaller uvAgentInstaller;
     private readonly IRuntimeManager? runtimes;
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
@@ -47,9 +47,9 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly ITranslationProvider? translations;
 
     public AiDescriptionPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient,
-        ITranslationProvider? translations = null, IRuntimeManager? runtimes = null) : this(
+        IRuntimeManager runtimes, ITranslationProvider? translations = null) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
-        null, httpClient, settingsStorage, logger, translations, runtimes)
+        null, httpClient, settingsStorage, logger, translations, runtimes ?? throw new ArgumentNullException(nameof(runtimes)))
     {
     }
 
@@ -71,7 +71,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         this.generate = generate;
         this.httpClient = httpClient;
         this.runtimes = runtimes;
-        uvPackageManager = new UvPackageManager(Path.Combine(dataDirectory, "acp-python"), httpClient, runtimes);
+        uvAgentInstaller = new UvAgentInstaller(Path.Combine(dataDirectory, "acp-python", "cache"), runtimes);
         service = new AcpDescriptionService(logger);
         this.translations = translations;
     }

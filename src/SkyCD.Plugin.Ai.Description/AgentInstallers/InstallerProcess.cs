@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 
-namespace SkyCD.Plugin.Ai.Description.PackageManagers;
+namespace SkyCD.Plugin.Ai.Description.AgentInstallers;
 
 internal static class InstallerProcess
 {
