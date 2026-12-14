@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -25,23 +26,27 @@ internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClien
         var match = PackageSpec.Match(packageSpec ?? string.Empty);
         if (!match.Success) throw new UnsupportedAgentInstallerException();
         string? python = null;
-        RuntimeLaunchCommand command;
+        string uv;
+        IReadOnlyList<string> uvArgs;
         if (runtimes is null)
         {
-            command = new RuntimeLaunchCommand(await runtime.GetExecutableAsync(runtimeRoot, cancellationToken), ["--no-config"]);
+            uv = await runtime.GetExecutableAsync(runtimeRoot, cancellationToken);
+            uvArgs = ["--no-config"];
         }
         else
         {
             var minimum = new Version(3, 10);
             python = await runtimes.ResolvePathAsync(RuntimeKind.Python, minimum, cancellationToken)
                 ?? throw new RequiredRuntimeUnavailableException("Python", minimum);
-            command = await runtimes.ResolveManagerCommandAsync(RuntimeKind.Python, python, cancellationToken)
+            uv = await runtimes.ResolveManagerPathAsync(RuntimeKind.Python, python, cancellationToken)
+                ?? throw new RequiredRuntimeUnavailableException("Python with uv", minimum);
+            uvArgs = await runtimes.ResolveManagerArgsAsync(RuntimeKind.Python, python, cancellationToken)
                 ?? throw new RequiredRuntimeUnavailableException("Python with uv", minimum);
         }
 
         var package = match.Groups["name"].Value;
         var scripts = Path.Combine(directory, "bin");
-        var start = new ProcessStartInfo(command.ExecutablePath) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
+        var start = new ProcessStartInfo(uv) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
         start.Environment["UV_PYTHON_INSTALL_DIR"] = Path.Combine(runtimeRoot, "python");
         start.Environment["UV_PYTHON_INSTALL_BIN"] = "false";
         start.Environment["UV_PYTHON_NO_REGISTRY"] = "true";
@@ -59,7 +64,7 @@ internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClien
         start.Environment["UV_TOOL_BIN_DIR"] = scripts;
         var version = match.Groups["version"];
         var requirement = version.Success ? $"{package}=={version.Value}" : package;
-        foreach (var argument in command.PrefixArguments) start.ArgumentList.Add(argument);
+        foreach (var argument in uvArgs) start.ArgumentList.Add(argument);
         foreach (var argument in new[] { "tool", "install", "--", requirement })
             start.ArgumentList.Add(argument);
         await InstallerProcess.RunAsync(start, "uv", cancellationToken);
