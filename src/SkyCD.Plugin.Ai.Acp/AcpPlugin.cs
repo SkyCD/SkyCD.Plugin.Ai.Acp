@@ -5,6 +5,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.Json;
+using System.Text;
+using System.Xml.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Configuration;
@@ -106,10 +108,10 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
                 return [];
             }
 
-            var iconPaths = ResolveAgentIconPaths(options);
+            var icon = ResolveAgentIcon(options);
             return [new ConfiguredAcpService(this, ServiceId(Path.GetFileName(options.Executable), options.Model),
                 $"{ResolveAgentDisplayName(options)} · ACP", options.Model ?? string.Empty,
-                options.ProcessingDestination, iconPaths is null ? null : new AIServiceIcon(null, iconPaths))];
+                options.ProcessingDestination, icon)];
         }
     }
 
@@ -131,13 +133,13 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
     }
 
     private sealed class ConfiguredAcpService(AcpPlugin plugin, string id, string name, string model,
-        string processingDestination, AIServiceIcon? icon) : IAIService
+        string processingDestination, byte[] icon) : IAIService
     {
         public string Id => id;
         public string Name => name;
         public string Model => model;
         public AIReasoning Reasoning => AIReasoning.Default;
-        public AIServiceIcon? Icon => icon;
+        public byte[] Icon => icon;
         public string ProcessingDestination => processingDestination;
         public IReadOnlyList<string> AttachmentMediaTypes { get; } = Array.AsReadOnly(new[] { "image/*", "audio/*" });
 
@@ -151,11 +153,11 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
             ? string.IsNullOrWhiteSpace(options.Executable) ? "ACP agent" : Path.GetFileName(options.Executable)
             : options.AgentName;
 
-    private IReadOnlyList<string>? ResolveAgentIconPaths(DescriptionAgentOptions options)
+    private byte[] ResolveAgentIcon(DescriptionAgentOptions options)
     {
         if (string.IsNullOrWhiteSpace(options.RegistryId))
         {
-            return null;
+            return [];
         }
 
         try
@@ -163,17 +165,19 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
             var agent = registrySource.FindAgent(options.RegistryId);
             if (agent is null)
             {
-                return null;
+                return [];
             }
 
             var paths = ReadAgentIcon(agent, dataDirectory);
-            return paths.Count == 0 ? null : paths;
+            return paths.Count == 0 ? [] : Encoding.UTF8.GetBytes(
+                new XElement("svg", paths.Select(path => new XElement("path", new XAttribute("d", path))))
+                    .ToString(SaveOptions.DisableFormatting));
         }
         catch (Exception exception) when (exception is AcpRegistryException or IOException
             or UnauthorizedAccessException)
         {
             // A missing or unreadable registry cache keeps the neutral glyph.
-            return null;
+            return [];
         }
     }
 

@@ -30,8 +30,7 @@ public sealed class AcpTargetAdvertisementTests
         var target = Assert.Single(plugin.AvailableAIServiceProviders);
 
         Assert.Equal("Gemini CLI · ACP", target.Name);
-        Assert.Null(target.Icon?.ArtworkKey);
-        Assert.Null(target.Icon?.MonochromePaths);
+        Assert.Empty(target.Icon);
     }
 
     [Fact]
@@ -86,7 +85,7 @@ public sealed class AcpTargetAdvertisementTests
 
         var target = Assert.Single(plugin.AvailableAIServiceProviders);
 
-        Assert.Equal(["M0 0h10v10H0z"], target.Icon?.MonochromePaths);
+        Assert.Equal("<svg><path d=\"M0 0h10v10H0z\" /></svg>", System.Text.Encoding.UTF8.GetString(target.Icon));
     }
 
     [Fact]
@@ -103,7 +102,7 @@ public sealed class AcpTargetAdvertisementTests
 
         var target = Assert.Single(plugin.AvailableAIServiceProviders);
 
-        Assert.Null(target.Icon?.MonochromePaths);
+        Assert.Empty(target.Icon);
     }
 
     [Fact]
