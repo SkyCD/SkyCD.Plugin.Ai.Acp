@@ -267,17 +267,17 @@ public sealed partial class AiDescriptionPlugin
         if (NpmPackageManager.Supports(agent.NpmPackage))
         {
             string? node = null;
-            string? npmScript = null;
+            RuntimeLaunchCommand? npm = null;
             if (runtimes is not null)
             {
                 var minimum = new Version(22, 0);
                 node = await runtimes.ResolvePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
                     ?? throw new RequiredRuntimeUnavailableException("Node.js", minimum);
-                npmScript = await runtimes.ResolvePackageManagerPathAsync(RuntimeKind.NodeJs, node, cancellationToken)
+                npm = await runtimes.ResolvePackageManagerCommandAsync(RuntimeKind.NodeJs, node, cancellationToken)
                     ?? throw new MissingNpmInstallerException();
             }
 
-            var script = await NpmPackageManager.InstallAsync(agent.NpmPackage, directory, cancellationToken, node, npmScript);
+            var script = await NpmPackageManager.InstallAsync(agent.NpmPackage, directory, cancellationToken, node, npm);
             return new ManagedLaunch(name, script, true, agent.NpmArguments) { NodePath = node };
         }
 

@@ -62,6 +62,7 @@ exceptions:
             registry_download_read_failure_exception: "Nepavyko perskaityti atsisiunčiamo ACP registro."
             registry_download_too_large_exception: "Atsisiųstas registras viršija 8 MiB ribą."
             rejected_acp_input_media_type_exception: "ACP agentas nepriima pasirinkto įvesties duomenų tipo."
+            required_runtime_unavailable_exception: "Reikia {0} {1} arba naujesnės versijos. Patikrinkite pasirinktą versiją „SkyCD“ parinktyse."
             unexpected_acp_response_id_exception: "ACP agentas grąžino nenumatytą atsakymo identifikatorių."
             unknown_acp_authentication_method_exception: "ACP agentas nesiūlo sukonfigūruoto tapatybės patvirtinimo metodo."
             unknown_acp_model_exception: "ACP agentas nesiūlo sukonfigūruoto modelio."

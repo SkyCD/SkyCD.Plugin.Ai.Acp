@@ -36,7 +36,7 @@ public sealed class AcpCapabilityTests
             parameter => Assert.Equal(typeof(SkyCD.SDK.Capabilities.Logging.ILogger), parameter.ParameterType),
             parameter => Assert.Equal(typeof(IHttpClient), parameter.ParameterType),
             parameter => Assert.Equal(typeof(ITranslationProvider), parameter.ParameterType),
-            parameter => Assert.Equal(typeof(SkyCD.SDK.Services.IRuntimeService), parameter.ParameterType));
+            parameter => Assert.Equal(typeof(SkyCD.SDK.Services.IRuntimeManager), parameter.ParameterType));
     }
 
     [Fact]

@@ -62,6 +62,7 @@ exceptions:
             registry_download_read_failure_exception: "Could not read the ACP registry download."
             registry_download_too_large_exception: "The downloaded registry exceeds the 8 MiB limit."
             rejected_acp_input_media_type_exception: "The ACP agent does not accept the selected input media type."
+            required_runtime_unavailable_exception: "{0} {1} or newer is required. Check the selected runtime in SkyCD Options."
             unexpected_acp_response_id_exception: "The ACP agent returned an unexpected response identifier."
             unknown_acp_authentication_method_exception: "The ACP agent does not offer the configured authentication method."
             unknown_acp_model_exception: "The ACP agent does not offer the configured model."

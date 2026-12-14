@@ -32,7 +32,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly string dataDirectory;
     private readonly IHttpClient httpClient;
     private readonly UvPackageManager uvPackageManager;
-    private readonly IRuntimeService? runtimes;
+    private readonly IRuntimeManager? runtimes;
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
     private readonly IDescriptionSettingsStore settingsStore;
@@ -47,7 +47,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly ITranslationProvider? translations;
 
     public AiDescriptionPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient,
-        ITranslationProvider? translations = null, IRuntimeService? runtimes = null) : this(
+        ITranslationProvider? translations = null, IRuntimeManager? runtimes = null) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
         null, httpClient, settingsStorage, logger, translations, runtimes)
     {
@@ -57,7 +57,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         IHttpClient httpClient,
         IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationProvider? translations = null,
-        IRuntimeService? runtimes = null)
+        IRuntimeManager? runtimes = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
         ArgumentNullException.ThrowIfNull(httpClient);
