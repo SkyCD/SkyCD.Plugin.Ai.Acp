@@ -142,7 +142,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
         public bool? IsThinking => null;
         public long ContextWindow => 0;
         public byte[] Icon => icon;
-        public string ProcessingDestination => processingDestination;
+        public string ProcessingLocation => processingDestination;
         public IReadOnlyList<string> AttachmentMediaTypes { get; } = Array.AsReadOnly(new[] { "image/*", "audio/*" });
 
         public Task<AIResponse> AskAsync(string text, string? instructions = null, AttachedFile[]? files = null,

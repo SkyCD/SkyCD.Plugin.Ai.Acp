@@ -40,7 +40,7 @@ public sealed class AcpConfigurationMatrixTests
 
         var service = Assert.Single(services);
         Assert.Equal(options.Model, service.Model);
-        Assert.Equal(destination, service.ProcessingDestination);
+        Assert.Equal(destination, service.ProcessingLocation);
         Assert.Contains("image/*", service.AttachmentMediaTypes);
         Assert.Contains("audio/*", service.AttachmentMediaTypes);
     }
