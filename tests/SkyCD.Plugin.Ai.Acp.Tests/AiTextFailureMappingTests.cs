@@ -15,23 +15,23 @@ namespace SkyCD.Plugin.Ai.Acp.Tests;
 public sealed class AiTextFailureMappingTests
 {
     [Theory]
-    [InlineData("the configured ACP executable could not start", AiFailureKind.AgentNotStarted)]
-    [InlineData("the ACP agent timed out; earlier accepted descriptions were retained", AiFailureKind.TimedOut)]
-    [InlineData("the selected text-generation agent is no longer configured", AiFailureKind.TargetUnavailable)]
+    [InlineData("the configured ACP executable could not start", typeof(AiAgentNotStartedException))]
+    [InlineData("the ACP agent timed out; earlier accepted descriptions were retained", typeof(AiTimedOutException))]
+    [InlineData("the selected text-generation agent is no longer configured", typeof(AiTargetUnavailableException))]
     [InlineData("the agent requires authentication (oauth); complete its documented sign-in or configure AuthMethodId",
-        AiFailureKind.AuthenticationRequired)]
+        typeof(AiAuthenticationRequiredException))]
     [InlineData("only agent-managed ACP authentication is supported; complete terminal or other interactive sign-in manually and clear AuthMethodId",
-        AiFailureKind.AuthenticationRequired)]
-    [InlineData("the configured ACP authentication method is not advertised by this agent", AiFailureKind.Unknown)]
-    [InlineData("the ACP agent did not return generated text", AiFailureKind.EmptyResult)]
-    [InlineData("the agent returned an empty description", AiFailureKind.EmptyResult)]
-    [InlineData("the ACP agent closed its output before completing", AiFailureKind.Unknown)]
-    public void AgentErrorsMapToFailureKinds(string message, AiFailureKind kind)
+        typeof(AiAuthenticationRequiredException))]
+    [InlineData("the configured ACP authentication method is not advertised by this agent", typeof(AiUnknownFailureException))]
+    [InlineData("the ACP agent did not return generated text", typeof(AiEmptyResultException))]
+    [InlineData("the agent returned an empty description", typeof(AiEmptyResultException))]
+    [InlineData("the ACP agent closed its output before completing", typeof(AiUnknownFailureException))]
+    public void AgentErrorsMapToFailureTypes(string message, Type expectedType)
     {
         var cause = new TestDescriptionAgentException(message);
         var failure = AiTextFailures.FromAgentError(cause);
 
-        Assert.Equal(kind, failure.Kind);
+        Assert.IsType(expectedType, failure);
         Assert.Same(cause, failure.InnerException);
     }
 
@@ -54,10 +54,9 @@ public sealed class AiTextFailureMappingTests
             Model = "changed"
         });
 
-        var exception = await Assert.ThrowsAsync<AiGenerationException>(() =>
+        await Assert.ThrowsAsync<AiTargetUnavailableException>(() =>
             service.AskAsync("Hello", "Translate.", cancellationToken: CancellationToken.None));
 
-        Assert.Equal(AiFailureKind.TargetUnavailable, exception.Kind);
     }
 }
 

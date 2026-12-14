@@ -92,7 +92,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
         }
     }
 
-    public IReadOnlyList<IAIService> AvailableAIServiceProviders
+    public IReadOnlyList<IArtificialIntelligenceService> AvailableAIServiceProviders
     {
         get
         {
@@ -133,7 +133,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
     }
 
     private sealed class ConfiguredAcpService(AcpPlugin plugin, string id, string name, string model,
-        string processingDestination, byte[] icon) : IAIService
+        string processingDestination, byte[] icon) : IArtificialIntelligenceService
     {
         public string Id => id;
         public string Name => name;

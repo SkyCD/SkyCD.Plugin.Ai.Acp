@@ -13,22 +13,20 @@ internal static class AiTextFailures
     internal static AiGenerationException FromAgentError(DescriptionAgentException exception)
     {
         ArgumentNullException.ThrowIfNull(exception);
-        return new AiGenerationException(Classify(exception.Message), exception.Message, exception);
-    }
-
-    internal static AiFailureKind Classify(string message) =>
-        message.Contains("requires authentication", StringComparison.OrdinalIgnoreCase) ||
+        var message = exception.Message;
+        return message.Contains("requires authentication", StringComparison.OrdinalIgnoreCase) ||
         message.Contains("sign-in", StringComparison.OrdinalIgnoreCase) ||
         message.Contains("sign in", StringComparison.OrdinalIgnoreCase)
-            ? AiFailureKind.AuthenticationRequired
+            ? new AiAuthenticationRequiredException(exception)
         : message.Contains("could not start", StringComparison.OrdinalIgnoreCase)
-            ? AiFailureKind.AgentNotStarted
+            ? new AiAgentNotStartedException(exception)
         : message.Contains("timed out", StringComparison.OrdinalIgnoreCase)
-            ? AiFailureKind.TimedOut
+            ? new AiTimedOutException(exception)
         : message.Contains("no longer configured", StringComparison.OrdinalIgnoreCase)
-            ? AiFailureKind.TargetUnavailable
+            ? new AiTargetUnavailableException(exception)
         : message.Contains("did not return generated text", StringComparison.OrdinalIgnoreCase) ||
           message.Contains("returned an empty description", StringComparison.OrdinalIgnoreCase)
-            ? AiFailureKind.EmptyResult
-        : AiFailureKind.Unknown;
+            ? new AiEmptyResultException(exception)
+        : new AiUnknownFailureException(exception);
+    }
 }
