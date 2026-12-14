@@ -49,7 +49,7 @@ jobs:
       - name: Build and run plugin tests
         shell: pwsh
         run: |
-          $pluginId = $env:GITHUB_REPOSITORY.Split('/')[-1]
+          $pluginId = "SkyCD.Plugin.Ai.Acp"
           $project = @("src/$pluginId/$pluginId.csproj", "$pluginId.csproj") |
             Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $project) { throw "Plugin project not found for $pluginId." }
