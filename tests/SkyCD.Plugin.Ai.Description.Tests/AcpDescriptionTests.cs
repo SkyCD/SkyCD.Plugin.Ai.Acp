@@ -113,6 +113,14 @@ public sealed class AcpDescriptionTests
             return Task.FromResult<string?>(python);
         }
 
+        public Task<int?> RunRuntimeAsync(RuntimeKind kind, string runtimePath, IReadOnlyList<string> arguments,
+            string workingDirectory, IReadOnlyDictionary<string, string?>? environment = null,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IRuntimeServiceHandle?> StartRuntimeServiceAsync(RuntimeKind kind, string runtimePath,
+            IReadOnlyList<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string?>? environment = null,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
         public Task<int?> RunManagerAsync(RuntimeKind kind, string runtimePath, IReadOnlyList<string> arguments,
             string workingDirectory, IReadOnlyDictionary<string, string?>? environment = null,
             CancellationToken cancellationToken = default)
