@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Logging;
-using SkyCD.SDK.Capabilities.Ai;
+using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
 

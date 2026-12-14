@@ -5,7 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
-using SkyCD.SDK.Capabilities.Ai;
+using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.TestSupport;
 using Xunit;
 

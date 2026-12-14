@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 using SharpCompress.Compressors.BZip2;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
-using SkyCD.SDK.Capabilities.Ai;
+using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Services;
 using SkyCD.Plugin.Ai.Acp;
