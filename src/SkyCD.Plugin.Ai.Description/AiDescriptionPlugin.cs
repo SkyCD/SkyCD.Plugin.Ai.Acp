@@ -295,8 +295,9 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
             !Path.GetFullPath(entryPoint).StartsWith(agentsFolder, StringComparison.Ordinal) || !File.Exists(entryPoint))
             return options;
 
-        var runtime = await runtimes.ResolveAsync(RuntimeKind.NodeJs, minimumVersion: new Version(22, 0),
-            cancellationToken: cancellationToken);
-        return options with { Executable = runtime.ExecutablePath };
+        var minimum = new Version(22, 0);
+        var node = await runtimes.ResolvePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
+            ?? throw new RequiredRuntimeUnavailableException("Node.js", minimum);
+        return options with { Executable = node };
     }
 }

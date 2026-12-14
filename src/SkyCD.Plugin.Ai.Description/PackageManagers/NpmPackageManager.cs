@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Sources;
 using SkyCD.Plugin.Ai.Description.Models;
-using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Ai.Description.PackageManagers;
 
@@ -23,27 +22,23 @@ internal static class NpmPackageManager
         ExecutableSearch.FindExecutable("node", searchDirectories ?? ExecutableSearch.SystemSearchDirectories());
 
     internal static async Task<string> InstallAsync(string? packageSpec, string directory,
-        CancellationToken cancellationToken, RuntimeInstallation? runtime = null)
+        CancellationToken cancellationToken, string? nodePath, string? npmScript)
     {
         var package = packageSpec ?? string.Empty;
         var match = PackageSpec.Match(package);
         if (!match.Success) throw new UnsupportedAgentInstallerException();
         var search = ExecutableSearch.SystemSearchDirectories();
-        var node = runtime?.ExecutablePath ?? FindNodeExecutable(search) ?? throw new MissingNpmInstallerException();
-        var npm = runtime?.PackageManagerPath ?? (OperatingSystem.IsWindows() ? node : ExecutableSearch.FindExecutable("npm", search));
+        var node = nodePath ?? FindNodeExecutable(search) ?? throw new MissingNpmInstallerException();
+        var npm = npmScript is not null || OperatingSystem.IsWindows() ? node : ExecutableSearch.FindExecutable("npm", search);
         if (npm is null) throw new MissingNpmInstallerException();
         var start = new ProcessStartInfo(npm) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
         start.Environment["PATH"] = Path.GetDirectoryName(node) + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
-        if (runtime is not null)
+        if (npmScript is null && OperatingSystem.IsWindows())
         {
-            foreach (var argument in runtime.PackageManagerArguments) start.ArgumentList.Add(argument);
-        }
-        else if (OperatingSystem.IsWindows())
-        {
-            var npmScript = Path.Combine(Path.GetDirectoryName(node)!, "node_modules", "npm", "bin", "npm-cli.js");
+            npmScript = Path.Combine(Path.GetDirectoryName(node)!, "node_modules", "npm", "bin", "npm-cli.js");
             if (!File.Exists(npmScript)) throw new MissingNpmInstallerException();
-            start.ArgumentList.Add(npmScript);
         }
+        if (npmScript is not null) start.ArgumentList.Add(npmScript);
         foreach (var argument in new[] { "install", "--prefix", directory, "--no-audit", "--no-fund", "--", package })
             start.ArgumentList.Add(argument);
         await InstallerProcess.RunAsync(start, "npm", cancellationToken);

@@ -24,9 +24,21 @@ internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClien
     {
         var match = PackageSpec.Match(packageSpec ?? string.Empty);
         if (!match.Success) throw new UnsupportedAgentInstallerException();
-        var python = runtimes is null ? null : await runtimes.ResolveAsync(RuntimeKind.Python,
-            minimumVersion: new Version(3, 10), cancellationToken: cancellationToken);
-        var uv = python?.PackageManagerPath ?? await runtime.GetExecutableAsync(runtimeRoot, cancellationToken);
+        string? python = null;
+        string uv;
+        if (runtimes is null)
+        {
+            uv = await runtime.GetExecutableAsync(runtimeRoot, cancellationToken);
+        }
+        else
+        {
+            var minimum = new Version(3, 10);
+            python = await runtimes.ResolvePathAsync(RuntimeKind.Python, minimum, cancellationToken)
+                ?? throw new RequiredRuntimeUnavailableException("Python", minimum);
+            uv = await runtimes.ResolvePackageManagerPathAsync(RuntimeKind.Python, python, cancellationToken)
+                ?? throw new RequiredRuntimeUnavailableException("Python with uv", minimum);
+        }
+
         var package = match.Groups["name"].Value;
         var scripts = Path.Combine(directory, "bin");
         var start = new ProcessStartInfo(uv) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
@@ -39,8 +51,7 @@ internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClien
         start.Environment["UV_CACHE_DIR"] = Path.Combine(runtimeRoot, "cache");
         if (python is not null)
         {
-            foreach (var argument in python.PackageManagerArguments) start.ArgumentList.Add(argument);
-            start.Environment["UV_PYTHON"] = python.ExecutablePath;
+            start.Environment["UV_PYTHON"] = python;
             start.Environment["UV_PYTHON_DOWNLOADS"] = "never";
             start.Environment.Remove("UV_MANAGED_PYTHON");
         }
