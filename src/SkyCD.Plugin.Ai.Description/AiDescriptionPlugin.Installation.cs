@@ -271,7 +271,7 @@ public sealed partial class AiDescriptionPlugin
             if (runtimes is not null)
             {
                 var minimum = new Version(22, 0);
-                node = await runtimes.ResolvePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
+                node = await runtimes.ResolveRuntimePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
                     ?? throw new RequiredRuntimeUnavailableException("Node.js", minimum);
                 npmArgs = await runtimes.ResolveManagerArgsAsync(RuntimeKind.NodeJs, node, cancellationToken)
                     ?? throw new MissingNpmInstallerException();

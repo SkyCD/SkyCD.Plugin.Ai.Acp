@@ -296,7 +296,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
             return options;
 
         var minimum = new Version(22, 0);
-        var node = await runtimes.ResolvePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
+        var node = await runtimes.ResolveRuntimePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
             ?? throw new RequiredRuntimeUnavailableException("Node.js", minimum);
         return options with { Executable = node };
     }

@@ -36,7 +36,7 @@ internal sealed class UvPackageManager(string runtimeRoot, IHttpClient httpClien
         else
         {
             var minimum = new Version(3, 10);
-            python = await runtimes.ResolvePathAsync(RuntimeKind.Python, minimum, cancellationToken)
+            python = await runtimes.ResolveRuntimePathAsync(RuntimeKind.Python, minimum, cancellationToken)
                 ?? throw new RequiredRuntimeUnavailableException("Python", minimum);
             uv = await runtimes.ResolveManagerPathAsync(RuntimeKind.Python, python, cancellationToken)
                 ?? throw new RequiredRuntimeUnavailableException("Python with uv", minimum);
