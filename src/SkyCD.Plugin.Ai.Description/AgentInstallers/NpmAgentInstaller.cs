@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -10,6 +8,7 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Sources;
 using SkyCD.Plugin.Ai.Description.Models;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Ai.Description.AgentInstallers;
 
@@ -23,17 +22,13 @@ internal static class NpmAgentInstaller
         ExecutableSearch.FindExecutable("node", searchDirectories);
 
     internal static async Task<string> InstallAsync(string? packageSpec, string directory,
-        CancellationToken cancellationToken, string nodePath, IReadOnlyList<string> npmArgs)
+        IRuntimeManager runtimes, string nodePath, CancellationToken cancellationToken)
     {
         var package = packageSpec ?? string.Empty;
         var match = PackageSpec.Match(package);
         if (!match.Success) throw new UnsupportedAgentInstallerException();
-        var start = new ProcessStartInfo(nodePath) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
-        start.Environment["PATH"] = Path.GetDirectoryName(nodePath) + Path.PathSeparator + Environment.GetEnvironmentVariable("PATH");
-        foreach (var argument in npmArgs) start.ArgumentList.Add(argument);
-        foreach (var argument in new[] { "install", "--prefix", directory, "--no-audit", "--no-fund", "--", package })
-            start.ArgumentList.Add(argument);
-        await InstallerProcess.RunAsync(start, "npm", cancellationToken);
+        await InstallerProcess.RunAsync(runtimes, RuntimeKind.NodeJs, nodePath, directory,
+            ["install", "--prefix", directory, "--no-audit", "--no-fund", "--", package], null, cancellationToken);
         var packageName = match.Groups["name"].Value;
         var root = Path.GetFullPath(Path.Combine(directory, "node_modules", packageName));
         var script = FindPackageScript(root, packageName, packageName.Split('/')[^1]);

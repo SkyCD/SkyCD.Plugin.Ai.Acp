@@ -1,5 +1,5 @@
 using System;
-using System.Diagnostics;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -11,7 +11,7 @@ using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Ai.Description.AgentInstallers;
 
-internal sealed class UvAgentInstaller(string cacheDirectory, IRuntimeManager? runtimes)
+internal sealed class UvAgentInstaller(IRuntimeManager? runtimes)
 {
     private static readonly Regex PackageSpec = new(@"\A(?<name>[a-zA-Z0-9][a-zA-Z0-9_.-]*)(?:(?:==|@)(?<version>[0-9][a-zA-Z0-9.+-]*))?\z");
 
@@ -26,29 +26,17 @@ internal sealed class UvAgentInstaller(string cacheDirectory, IRuntimeManager? r
         if (runtimes is null) throw new RequiredRuntimeUnavailableException("Python", minimum);
         var python = await runtimes.ResolveRuntimePathAsync(RuntimeKind.Python, minimum, cancellationToken)
             ?? throw new RequiredRuntimeUnavailableException("Python", minimum);
-        var uv = await runtimes.ResolveManagerPathAsync(RuntimeKind.Python, python, cancellationToken)
-            ?? throw new RequiredRuntimeUnavailableException("Python with uv", minimum);
-        var uvArgs = await runtimes.ResolveManagerArgsAsync(RuntimeKind.Python, python, cancellationToken)
-            ?? throw new RequiredRuntimeUnavailableException("Python with uv", minimum);
-
         var package = match.Groups["name"].Value;
         var scripts = Path.Combine(directory, "bin");
-        var start = new ProcessStartInfo(uv) { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = directory };
-        start.Environment["UV_PYTHON_INSTALL_BIN"] = "false";
-        start.Environment["UV_PYTHON_NO_REGISTRY"] = "true";
-        start.Environment.Remove("UV_MANAGED_PYTHON");
-        start.Environment.Remove("UV_NO_MANAGED_PYTHON");
-        start.Environment["UV_PYTHON"] = python;
-        start.Environment["UV_PYTHON_DOWNLOADS"] = "never";
-        start.Environment["UV_CACHE_DIR"] = cacheDirectory;
-        start.Environment["UV_TOOL_DIR"] = Path.Combine(directory, "tools");
-        start.Environment["UV_TOOL_BIN_DIR"] = scripts;
+        var environment = new Dictionary<string, string?>
+        {
+            ["UV_TOOL_DIR"] = Path.Combine(directory, "tools"),
+            ["UV_TOOL_BIN_DIR"] = scripts
+        };
         var version = match.Groups["version"];
         var requirement = version.Success ? $"{package}=={version.Value}" : package;
-        foreach (var argument in uvArgs) start.ArgumentList.Add(argument);
-        foreach (var argument in new[] { "tool", "install", "--", requirement })
-            start.ArgumentList.Add(argument);
-        await InstallerProcess.RunAsync(start, "uv", cancellationToken);
+        await InstallerProcess.RunAsync(runtimes, RuntimeKind.Python, python, directory,
+            ["tool", "install", "--", requirement], environment, cancellationToken);
         var executable = ExecutableSearch.FindExecutable(package, [scripts]);
         if (executable is null && Directory.Exists(scripts))
         {

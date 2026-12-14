@@ -71,7 +71,7 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         this.generate = generate;
         this.httpClient = httpClient;
         this.runtimes = runtimes;
-        uvAgentInstaller = new UvAgentInstaller(Path.Combine(dataDirectory, "acp-python", "cache"), runtimes);
+        uvAgentInstaller = new UvAgentInstaller(runtimes);
         service = new AcpDescriptionService(logger);
         this.translations = translations;
     }
