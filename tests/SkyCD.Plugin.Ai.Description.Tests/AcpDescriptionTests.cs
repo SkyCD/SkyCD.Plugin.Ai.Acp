@@ -16,6 +16,7 @@ using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Capabilities.Ai;
 using SkyCD.SDK.Capabilities.Menu;
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Ai.Description;
 using Xunit;
 using SkyCD.Plugin.Ai.Description.Exceptions;
@@ -79,6 +80,70 @@ public sealed class AcpDescriptionTests
         Assert.Contains(runtime, error.Message);
         Assert.False(Directory.Exists(Path.Combine(workspace.Root, "acp-python")));
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(workspace.Root, "acp-agents")));
+    }
+
+    [Fact]
+    public async Task PyPiAgentDelegatesUvExecutionAndSuppliesAgentDirectories()
+    {
+        using var workspace = new TestWorkspace();
+        await File.WriteAllTextAsync(Path.Combine(workspace.Root, AcpAgentRegistry.FileName),
+            """
+            {"version":"1.0.0","agents":[{"id":"test-agent","name":"Test Agent","version":"1.0.0",
+            "distribution":{"uvx":{"package":"test-agent==1.0.0"}}}]}
+            """);
+        var runtimes = new FailingUvManager(Path.Combine(workspace.Root, "python"));
+        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "settings.json"), null, runtimes: runtimes);
+
+        await Assert.ThrowsAsync<AgentInstallerExitFailureException>(() =>
+            plugin.InstallAgentAsync("test-agent", CancellationToken.None));
+
+        Assert.True(runtimes.WasRun);
+        Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(workspace.Root, "acp-agents")));
+    }
+
+    private sealed class FailingUvManager(string python) : IRuntimeManager
+    {
+        public bool WasRun { get; private set; }
+
+        public Task<string?> ResolveRuntimePathAsync(RuntimeKind kind, Version? minimumVersion = null,
+            CancellationToken cancellationToken = default)
+        {
+            Assert.Equal(RuntimeKind.Python, kind);
+            Assert.Equal(new Version(3, 10), minimumVersion);
+            return Task.FromResult<string?>(python);
+        }
+
+        public Task<int?> RunRuntimeAsync(RuntimeKind kind, string runtimePath, IReadOnlyList<string> arguments,
+            string workingDirectory, IReadOnlyDictionary<string, string?>? environment = null,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IRuntimeServiceHandle?> StartRuntimeServiceAsync(RuntimeKind kind, string runtimePath,
+            IReadOnlyList<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string?>? environment = null,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<int?> RunManagerAsync(RuntimeKind kind, string runtimePath, IReadOnlyList<string> arguments,
+            string workingDirectory, IReadOnlyDictionary<string, string?>? environment = null,
+            CancellationToken cancellationToken = default)
+        {
+            Assert.Equal(RuntimeKind.Python, kind);
+            Assert.Equal(python, runtimePath);
+            Assert.Equal(["tool", "install", "--", "test-agent==1.0.0"], arguments);
+            Assert.NotNull(environment);
+            Assert.Equal(2, environment.Count);
+            Assert.Equal(Path.Combine(workingDirectory, "tools"), environment["UV_TOOL_DIR"]);
+            Assert.Equal(Path.Combine(workingDirectory, "bin"), environment["UV_TOOL_BIN_DIR"]);
+            WasRun = true;
+            return Task.FromResult<int?>(7);
+        }
+
+        public Task<string?> ResolveManagerPathAsync(RuntimeKind kind, string runtimePath,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<string>?> ResolveManagerArgsAsync(RuntimeKind kind, string runtimePath,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<RuntimeManagerLaunch?> ResolveManagerLaunchAsync(RuntimeKind kind, string runtimePath,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
     [Fact]
