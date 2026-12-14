@@ -21,9 +21,11 @@ internal static class AcpLoginTerminal
         if (!IsAvailable(options.Executable)) return false;
 
         var start = new ProcessStartInfo { UseShellExecute = false };
+        var nodePath = ExecutableSearch.GetNodePathOverride(options.Executable);
         if (OperatingSystem.IsWindows())
         {
             start.FileName = options.Executable;
+            if (nodePath is not null) start.Environment["PATH"] = nodePath;
             foreach (var variable in options.Environment) start.Environment[variable.Key] = variable.Value;
             foreach (var variable in method.Environment) start.Environment[variable.Key] = variable.Value;
             AddAgentArguments(start, options, method);
@@ -47,6 +49,7 @@ internal static class AcpLoginTerminal
                 start.ArgumentList.Add(argument);
 
             // The shell passes arguments verbatim. Apply environment overrides only to the agent.
+            if (nodePath is not null) start.ArgumentList.Add($"PATH={nodePath}");
             foreach (var variable in options.Environment) start.ArgumentList.Add($"{variable.Key}={variable.Value}");
             foreach (var variable in method.Environment) start.ArgumentList.Add($"{variable.Key}={variable.Value}");
             start.ArgumentList.Add(options.Executable);

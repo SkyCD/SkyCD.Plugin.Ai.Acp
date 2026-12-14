@@ -16,19 +16,22 @@ public sealed partial class AiDescriptionPlugin
     /// <summary>Configuration page that selects and manages the ACP agent.</summary>
     public const string AgentsConfigurationId = "acp";
 
-    internal Task<Models.AcpConnectionCheck> CheckAgentConnectionAsync(
+    internal async Task<Models.AcpConnectionCheck> CheckAgentConnectionAsync(
         Models.AcpAgentChoice agent, string? methodId, CancellationToken cancellationToken)
-        => service.CheckConnectionAsync(CreateConnectionOptions(agent, methodId), cancellationToken);
+        => await service.CheckConnectionAsync(
+            await WithPreferredNodeAsync(CreateConnectionOptions(agent, methodId), cancellationToken), cancellationToken);
 
-    internal Task<bool> LogoutAgentAsync(Models.AcpAgentChoice agent, CancellationToken cancellationToken)
-        => service.LogoutAsync(CreateConnectionOptions(agent, null), cancellationToken);
+    internal async Task<bool> LogoutAgentAsync(Models.AcpAgentChoice agent, CancellationToken cancellationToken)
+        => await service.LogoutAsync(
+            await WithPreferredNodeAsync(CreateConnectionOptions(agent, null), cancellationToken), cancellationToken);
 
     internal bool CanOpenLoginTerminal(Models.AcpAgentChoice agent)
         => agent.Executable is { } executable && Sources.AcpLoginTerminal.IsAvailable(executable);
 
-    internal Task<bool> OpenLoginTerminalAsync(Models.AcpAgentChoice agent, Models.AcpAuthenticationMethod method,
+    internal async Task<bool> OpenLoginTerminalAsync(Models.AcpAgentChoice agent, Models.AcpAuthenticationMethod method,
         CancellationToken cancellationToken)
-        => Sources.AcpLoginTerminal.RunAsync(CreateConnectionOptions(agent, null), method, cancellationToken);
+        => await Sources.AcpLoginTerminal.RunAsync(
+            await WithPreferredNodeAsync(CreateConnectionOptions(agent, null), cancellationToken), method, cancellationToken);
 
     private Models.DescriptionAgentOptions CreateConnectionOptions(Models.AcpAgentChoice agent, string? methodId)
     {

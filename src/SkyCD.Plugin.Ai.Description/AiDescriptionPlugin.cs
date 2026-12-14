@@ -16,7 +16,7 @@ using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
-using SkyCD.Plugin.Ai.Description.PackageManagers;
+using SkyCD.Plugin.Ai.Description.AgentInstallers;
 using SkyCD.Plugin.Ai.Description.Sources;
 using SkyCD.SDK.Localization;
 
@@ -31,7 +31,8 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string dataDirectory;
     private readonly IHttpClient httpClient;
-    private readonly UvPackageManager uvPackageManager;
+    private readonly UvAgentInstaller uvAgentInstaller;
+    private readonly IRuntimeManager? runtimes;
     private readonly object settingsLock = new();
     private readonly SemaphoreSlim installGate = new(1, 1);
     private readonly IDescriptionSettingsStore settingsStore;
@@ -46,16 +47,17 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private readonly ITranslationProvider? translations;
 
     public AiDescriptionPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient,
-        ITranslationProvider? translations = null) : this(
+        IRuntimeManager runtimes, ITranslationProvider? translations = null) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
-        null, httpClient, settingsStorage, logger, translations)
+        null, httpClient, settingsStorage, logger, translations, runtimes ?? throw new ArgumentNullException(nameof(runtimes)))
     {
     }
 
     internal AiDescriptionPlugin(string configurationPath,
         Func<DescriptionAgentOptions, DescriptionContext, CancellationToken, Task<GeneratedDescription>>? generate,
         IHttpClient httpClient,
-        IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationProvider? translations = null)
+        IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationProvider? translations = null,
+        IRuntimeManager? runtimes = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
         ArgumentNullException.ThrowIfNull(httpClient);
@@ -68,7 +70,8 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
         registrySource = new AcpRegistrySource(httpClient, settingsStorage, dataDirectory);
         this.generate = generate;
         this.httpClient = httpClient;
-        uvPackageManager = new UvPackageManager(Path.Combine(dataDirectory, "acp-python"), httpClient);
+        this.runtimes = runtimes;
+        uvAgentInstaller = new UvAgentInstaller(Path.Combine(dataDirectory, "acp-python", "cache"), runtimes);
         service = new AcpDescriptionService(logger);
         this.translations = translations;
     }
@@ -270,11 +273,31 @@ public sealed partial class AiDescriptionPlugin : IDescriptionGeneratorCapabilit
     private static DescriptionGenerationPlan Unavailable(string reason) =>
         new(false, string.Empty, PluginVersion, null, "unknown", new DescriptionContextOptions(), reason);
 
-    private Task<DescriptionAgentOptions> LoadOptionsAsync(CancellationToken cancellationToken)
+    private async Task<DescriptionAgentOptions> LoadOptionsAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var options = settingsStore.Load() ?? throw new MissingDescriptionConfigurationException();
+        options = await WithPreferredNodeAsync(options, cancellationToken);
         options.Validate();
-        return Task.FromResult(options);
+        return options;
+    }
+
+    private async Task<DescriptionAgentOptions> WithPreferredNodeAsync(DescriptionAgentOptions options,
+        CancellationToken cancellationToken)
+    {
+        if (runtimes is null || !options.Enabled || options.Arguments.Count == 0 ||
+            !string.Equals(Path.GetFileNameWithoutExtension(options.Executable), "node", StringComparison.OrdinalIgnoreCase))
+            return options;
+
+        var entryPoint = options.Arguments[0];
+        var agentsFolder = Path.Combine(dataDirectory, "acp-agents") + Path.DirectorySeparatorChar;
+        if (!Path.IsPathFullyQualified(entryPoint) ||
+            !Path.GetFullPath(entryPoint).StartsWith(agentsFolder, StringComparison.Ordinal) || !File.Exists(entryPoint))
+            return options;
+
+        var minimum = new Version(22, 0);
+        var node = await runtimes.ResolveRuntimePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
+            ?? throw new RequiredRuntimeUnavailableException("Node.js", minimum);
+        return options with { Executable = node };
     }
 }

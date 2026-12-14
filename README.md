@@ -2,9 +2,9 @@
 
 Install **Agent Description Generation** from the SkyCD Marketplace.
 
-The first PyPI agent installation needs internet access. SkyCD looks up the latest stable uv release,
-verifies the selected archive, and lets uv provision Python inside the plugin’s storage.
-SkyCD reuses the downloaded runtime for later PyPI agent installs.
+SkyCD supplies Node.js and npm for npm agents and Python and uv for PyPI agents. Choose the
+runtime installations in **Options → Runtimes**. The plugin installs each agent into its own directory.
+Installing an agent or downloading a missing runtime requires internet access.
 
 In SkyCD, open **Options → ACP agents** and click **Login** on an installed agent.
 If the agent needs sign-in, choose a supported method and click **Sign in**.

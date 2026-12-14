@@ -8,7 +8,7 @@ using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Sources;
 using SkyCD.Plugin.Ai.Description.Models;
-using SkyCD.Plugin.Ai.Description.PackageManagers;
+using SkyCD.Plugin.Ai.Description.AgentInstallers;
 
 namespace SkyCD.Plugin.Ai.Description;
 
@@ -45,7 +45,7 @@ public sealed partial class AiDescriptionPlugin
             foreach (var agent in registrySource.GetAgents())
             {
                 var executable = ExecutableSearch.FindExecutable(agent.BinaryCommand, searchDirectories);
-                var npmChoice = executable is null ? NpmPackageManager.FindInstalledAgent(agent, searchDirectories) : null;
+                var npmChoice = executable is null ? NpmAgentInstaller.FindInstalledAgent(agent, searchDirectories) : null;
                 var launch = ReadManagedLaunch(localDirectory, agent.Id);
                 var choice = (launch is null ? null : ResolveManagedAgent(agent.Id, agent.Name, localDirectory, launch)) ?? npmChoice ??
                     new AcpAgentChoice(agent.Name, executable, agent.BinaryArguments);

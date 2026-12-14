@@ -61,68 +61,24 @@ public sealed class AcpDescriptionTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task PyPiAgentRequiresAVerifiableUvArchiveAndCanRetry(bool hasDigest)
+    [InlineData(false, "Python")]
+    [InlineData(true, "Node.js")]
+    public async Task PackagedAgentRequiresTheHostRuntime(bool npm, string runtime)
     {
-        if (AcpAgentRegistry.PlatformKey() is null) return;
-
         using var workspace = new TestWorkspace();
+        object distribution = npm
+            ? new { npx = new { package = "test-agent@1.0.0" } }
+            : new { uvx = new { package = "test-agent==1.0.0" } };
         await File.WriteAllTextAsync(Path.Combine(workspace.Root, AcpAgentRegistry.FileName),
-            """
-            {"version":"1.0.0","agents":[{"id":"test-pypi-agent","name":"Test PyPI Agent","version":"1.0.0",
-            "distribution":{"uvx":{"package":"test-pypi-agent==1.0.0","args":["--acp"]}}}]}
-            """);
-        var handler = new UnverifiedUvDownload(hasDigest);
-        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "settings.json"), null, handler);
+            Json(new { version = "1.0.0", agents = new[] { new { id = "test-agent", name = "Test Agent", version = "1.0.0", distribution } } }));
+        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "settings.json"), null);
 
-        for (var attempt = 0; attempt < 2; attempt++)
-        {
-            if (hasDigest)
-                await Assert.ThrowsAsync<AgentChecksumMismatchException>(
-                    () => plugin.InstallAgentAsync("test-pypi-agent", CancellationToken.None));
-            else
-                await Assert.ThrowsAsync<InvalidPrivateUvReleaseException>(
-                    () => plugin.InstallAgentAsync("test-pypi-agent", CancellationToken.None));
-        }
+        var error = await Assert.ThrowsAsync<RequiredRuntimeUnavailableException>(() =>
+            plugin.InstallAgentAsync("test-agent", CancellationToken.None));
 
-        Assert.Equal(2, handler.ReleaseRequestCount);
-        Assert.Equal(hasDigest ? 2 : 0, handler.ArchiveRequestCount);
-        var runtime = Path.Combine(workspace.Root, "acp-python");
-        if (Directory.Exists(runtime))
-            Assert.Empty(Directory.GetFiles(runtime, "*", SearchOption.AllDirectories));
+        Assert.Contains(runtime, error.Message);
+        Assert.False(Directory.Exists(Path.Combine(workspace.Root, "acp-python")));
         Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(workspace.Root, "acp-agents")));
-    }
-
-    private sealed class UnverifiedUvDownload(bool hasDigest) : IHttpClient
-    {
-        private static readonly string[] ArchiveNames =
-        [
-            "uv-aarch64-apple-darwin.tar.gz", "uv-x86_64-apple-darwin.tar.gz",
-            "uv-aarch64-unknown-linux-musl.tar.gz", "uv-x86_64-unknown-linux-musl.tar.gz",
-            "uv-aarch64-pc-windows-msvc.zip", "uv-x86_64-pc-windows-msvc.zip"
-        ];
-
-        public int ReleaseRequestCount { get; private set; }
-        public int ArchiveRequestCount { get; private set; }
-
-        public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
-            TimeSpan minimumRequestInterval = default)
-        {
-            Assert.Equal(HttpMethod.Get, request.Method);
-            var uri = request.RequestUri!;
-            if (uri.AbsoluteUri == "https://api.github.com/repos/astral-sh/uv/releases/latest")
-            {
-                ReleaseRequestCount++;
-                var digest = hasDigest ? "sha256:" + Convert.ToHexString(SHA256.HashData([43])) : null;
-                var release = new { tag_name = "9.8.7", assets = ArchiveNames.Select(name => new { name, digest }) };
-                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Json(release)) });
-            }
-
-            ArchiveRequestCount++;
-            Assert.Contains(uri.AbsoluteUri, ArchiveNames.Select(name => "https://github.com/astral-sh/uv/releases/download/9.8.7/" + name));
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent([42]) });
-        }
     }
 
     [Fact]

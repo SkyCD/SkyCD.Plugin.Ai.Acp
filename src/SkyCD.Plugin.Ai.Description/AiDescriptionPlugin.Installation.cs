@@ -8,9 +8,10 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Ai.Description.Exceptions;
 using SkyCD.Plugin.Ai.Description.Models;
-using SkyCD.Plugin.Ai.Description.PackageManagers;
+using SkyCD.Plugin.Ai.Description.AgentInstallers;
 using SkyCD.Plugin.Ai.Description.Sources;
 
 namespace SkyCD.Plugin.Ai.Description;
@@ -20,6 +21,7 @@ public sealed partial class AiDescriptionPlugin
     private sealed record ManagedLaunch(string Directory, string EntryPoint, bool UsesNode, IReadOnlyList<string> Arguments)
     {
         public string? Version { get; init; }
+        public string? NodePath { get; init; }
         public string? RegistryId { get; init; }
         public string? Name { get; init; }
     }
@@ -35,7 +37,7 @@ public sealed partial class AiDescriptionPlugin
     };
 
     private static bool HasInstaller(AcpRegistryAgent agent) => GetNativeUri(agent) is not null ||
-        NpmPackageManager.Supports(agent.NpmPackage) || UvPackageManager.Supports(agent.UvPackage);
+        NpmAgentInstaller.Supports(agent.NpmPackage) || UvAgentInstaller.Supports(agent.UvPackage);
 
     private static bool IsNewerVersion(string incoming, string? installed)
     {
@@ -222,7 +224,7 @@ public sealed partial class AiDescriptionPlugin
     {
         var entryPoint = AgentInstallationDirectory.SafeChildPath(ManagedDirectory(directory, launch), launch.EntryPoint);
         var executable = File.Exists(entryPoint)
-            ? launch.UsesNode ? NpmPackageManager.FindNodeExecutable() : ExecutableSearch.IsExecutable(entryPoint) ? entryPoint : null
+            ? launch.UsesNode ? ResolveManagedNode(launch.NodePath) : ExecutableSearch.IsExecutable(entryPoint) ? entryPoint : null
             : null;
         return new AcpAgentChoice(name, executable, launch.UsesNode ? [entryPoint, .. launch.Arguments] : launch.Arguments)
         {
@@ -231,6 +233,11 @@ public sealed partial class AiDescriptionPlugin
             InstalledVersion = launch.Version
         };
     }
+
+    private static string? ResolveManagedNode(string? path) =>
+        path is not null && Path.IsPathFullyQualified(path) && ExecutableSearch.IsExecutable(path)
+            ? path
+            : NpmAgentInstaller.FindNodeExecutable(ExecutableSearch.SystemSearchDirectories());
 
     private static string ReceiptPath(string directory, string id) => Path.Combine(directory,
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(id))) + ".json");
@@ -257,13 +264,19 @@ public sealed partial class AiDescriptionPlugin
             return new ManagedLaunch(name, Path.GetRelativePath(directory, executable), false, agent.BinaryArguments);
         }
 
-        if (NpmPackageManager.Supports(agent.NpmPackage))
+        if (NpmAgentInstaller.Supports(agent.NpmPackage))
         {
-            var script = await NpmPackageManager.InstallAsync(agent.NpmPackage, directory, cancellationToken);
-            return new ManagedLaunch(name, script, true, agent.NpmArguments);
+            var minimum = new Version(22, 0);
+            if (runtimes is null) throw new RequiredRuntimeUnavailableException("Node.js", minimum);
+            var node = await runtimes.ResolveRuntimePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
+                ?? throw new RequiredRuntimeUnavailableException("Node.js", minimum);
+            var npmArgs = await runtimes.ResolveManagerArgsAsync(RuntimeKind.NodeJs, node, cancellationToken)
+                ?? throw new RequiredRuntimeUnavailableException("Node.js with npm", minimum);
+            var script = await NpmAgentInstaller.InstallAsync(agent.NpmPackage, directory, cancellationToken, node, npmArgs);
+            return new ManagedLaunch(name, script, true, agent.NpmArguments) { NodePath = node };
         }
 
-        var launcher = await uvPackageManager.InstallAsync(agent.UvPackage, directory, cancellationToken);
+        var launcher = await uvAgentInstaller.InstallAsync(agent.UvPackage, directory, cancellationToken);
         return new ManagedLaunch(name, launcher, false, agent.UvArguments);
     }
 }
