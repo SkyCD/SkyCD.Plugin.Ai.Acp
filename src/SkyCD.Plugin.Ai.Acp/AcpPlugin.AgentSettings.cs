@@ -126,7 +126,12 @@ public sealed partial class AcpPlugin
         }
     }
 
-    private void WriteAgentSettings(DescriptionAgentOptions options) => settingsStore.Save(options);
+    private void WriteAgentSettings(DescriptionAgentOptions options)
+    {
+        settingsStore.Save(options);
+        if (discoverVariants && options.Enabled)
+            QueueVariantDiscovery(options);
+    }
 
     private DescriptionAgentOptions ReadAgentSettings() => settingsStore.Load() ?? new DescriptionAgentOptions();
 

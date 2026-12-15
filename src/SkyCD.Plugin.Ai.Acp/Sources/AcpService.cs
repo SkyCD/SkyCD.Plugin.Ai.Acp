@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -21,9 +22,14 @@ public sealed class AcpService
     }
 
     internal Task<string> AskAsync(DescriptionAgentOptions options, string input, string? instructions,
-        AttachedFile[]? files, CancellationToken cancellationToken) =>
+        AttachedFile[]? files, CancellationToken cancellationToken, AcpSessionVariant? variant = null) =>
         RunAsync(options, (client, directory, token) =>
-            client.CompleteContentAsync(options, input, instructions, files, directory, token), cancellationToken);
+            client.CompleteContentAsync(options, input, instructions, files, directory, token, variant), cancellationToken);
+
+    internal Task<IReadOnlyList<AcpSessionVariant>> DiscoverVariantsAsync(
+        DescriptionAgentOptions options, CancellationToken cancellationToken) =>
+        RunAsync(options, (client, directory, token) => client.DiscoverVariantsAsync(options, directory, token),
+            cancellationToken);
 
     internal Task<AcpConnectionCheck> CheckConnectionAsync(
         DescriptionAgentOptions options, CancellationToken cancellationToken) =>

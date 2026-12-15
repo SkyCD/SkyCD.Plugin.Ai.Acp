@@ -37,6 +37,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
     private readonly IDescriptionSettingsStore settingsStore;
     private readonly AcpRegistrySource registrySource;
     private readonly AcpService service;
+    private readonly bool discoverVariants;
 
     private readonly ITranslationProvider? translations;
 
@@ -50,7 +51,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
     internal AcpPlugin(string dataDirectory,
         IHttpClient httpClient,
         IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationProvider? translations = null,
-        IRuntimeManager? runtimes = null)
+        IRuntimeManager? runtimes = null, bool discoverVariants = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);
         ArgumentNullException.ThrowIfNull(httpClient);
@@ -63,6 +64,9 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
         this.runtimes = runtimes;
         uvAgentInstaller = new UvAgentInstaller(runtimes);
         service = new AcpService(logger);
+        this.discoverVariants = discoverVariants;
+        if (discoverVariants && ReadConfiguredOptions() is { } configured)
+            QueueVariantDiscovery(configured);
         this.translations = translations;
     }
 
@@ -76,68 +80,42 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
         return translations.FindExceptionTranslation(exception) ?? exception.Message;
     }
 
-    public IReadOnlyList<IArtificialIntelligenceService> AvailableAIServiceProviders
-    {
-        get
-        {
-            DescriptionAgentOptions options;
-            try
-            {
-                options = settingsStore.Load() ?? throw new MissingDescriptionConfigurationException();
-                options.Validate();
-            }
-            catch (Exception exception) when (exception is DescriptionAgentException or JsonException
-                or IOException or UnauthorizedAccessException)
-            {
-                return [];
-            }
+    public IReadOnlyList<IArtificialIntelligenceService> AvailableAIServiceProviders =>
+        ReadConfiguredOptions() is { } options ? GetConfiguredServices(options) : [];
 
-            var icon = ResolveAgentIcon(options);
-            return [new ConfiguredAcpService(this, ServiceId(Path.GetFileName(options.Executable), options.Model),
-                $"{ResolveAgentDisplayName(options)} · ACP", options.Model ?? string.Empty,
-                options.ProcessingDestination, icon)];
-        }
-    }
-
-    private async Task<AIResponse> AskAsync(string id, string text, string? instructions, AttachedFile[]? files,
-        CancellationToken cancellationToken)
+    private DescriptionAgentOptions? ReadConfiguredOptions()
     {
         try
         {
-            var options = await LoadOptionsAsync(cancellationToken);
-            if (id != ServiceId(Path.GetFileName(options.Executable), options.Model))
+            var options = settingsStore.Load();
+            options?.Validate();
+            return options;
+        }
+        catch (Exception exception) when (exception is DescriptionAgentException or JsonException
+            or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private async Task<AIResponse> AskAsync(string configuration, AcpSessionVariant? variant,
+        string text, string? instructions, AttachedFile[]? files, CancellationToken cancellationToken)
+    {
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var options = settingsStore.Load() ?? throw new MissingDescriptionConfigurationException();
+            if (configuration != ConfigurationKey(options))
                 throw new GenerationAgentNotConfiguredException();
 
-            return new AIResponse(await service.AskAsync(options, text, instructions, files, cancellationToken));
+            options = await WithPreferredNodeAsync(options, cancellationToken);
+            return new AIResponse(await service.AskAsync(options, text, instructions, files, cancellationToken, variant));
         }
         catch (DescriptionAgentException exception)
         {
             throw AiTextFailures.FromAgentError(exception);
         }
     }
-
-    private sealed class ConfiguredAcpService(AcpPlugin plugin, string id, string name, string model,
-        string processingDestination, byte[] icon) : IArtificialIntelligenceService
-    {
-        public string Id => id;
-        public string Name => name;
-        public string Model => model;
-        public AIReasoningLevel Reasoning => AIReasoningLevel.None;
-        public bool? IsThinking => null;
-        public long ContextWindow => 0;
-        public byte[] Icon => icon;
-        public string ProcessingLocation => processingDestination;
-        public IReadOnlyList<string> AttachmentMediaTypes { get; } = Array.AsReadOnly(new[] { "image/*", "audio/*" });
-
-        public Task<AIResponse> AskAsync(string text, string? instructions = null, AttachedFile[]? files = null,
-            CancellationToken cancellationToken = default) =>
-            plugin.AskAsync(Id, text, instructions, files, cancellationToken);
-    }
-
-    private static string ResolveAgentDisplayName(DescriptionAgentOptions options) =>
-        string.IsNullOrWhiteSpace(options.AgentName)
-            ? string.IsNullOrWhiteSpace(options.Executable) ? "ACP agent" : Path.GetFileName(options.Executable)
-            : options.AgentName;
 
     private byte[] ResolveAgentIcon(DescriptionAgentOptions options)
     {
@@ -168,15 +146,6 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
     }
 
     private static string ServiceId(string provider, string? model) => model is null ? provider : provider + ":" + model;
-
-    private async Task<DescriptionAgentOptions> LoadOptionsAsync(CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var options = settingsStore.Load() ?? throw new MissingDescriptionConfigurationException();
-        options = await WithPreferredNodeAsync(options, cancellationToken);
-        options.Validate();
-        return options;
-    }
 
     private async Task<DescriptionAgentOptions> WithPreferredNodeAsync(DescriptionAgentOptions options,
         CancellationToken cancellationToken)

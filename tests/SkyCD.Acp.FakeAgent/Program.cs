@@ -13,6 +13,25 @@ if (scenario == "terminal-login-flow" && args.Length > 2)
 }
 var authenticated = authFile is not null ? File.Exists(authFile) : scenario != "requires-login";
 if (authFile is null && args.Length > 1) File.WriteAllText(args[1], Directory.GetCurrentDirectory());
+var model = "fast";
+var reasoning = "low";
+var stream = false;
+object[] VariantOptions()
+{
+    var modelOptions = new[] { new { value = "fast", name = "Fast" }, new { value = "deep", name = "Deep" } };
+    var thoughtOptions = model == "fast" ? new[] { new { value = "low", name = "Low" } } : new[]
+    {
+        new { value = "high", name = "High" },
+        new { value = "maximum", name = "Maximum" }
+    };
+    return
+    [
+        new { id = "model", category = "model", type = "select", currentValue = model, options = modelOptions },
+        new { id = "effort", category = "thought_level", type = "select", currentValue = reasoning, options = thoughtOptions },
+        new { id = "stream", name = "Streaming", type = "boolean", currentValue = stream }
+    ];
+}
+
 while (await Console.In.ReadLineAsync() is { } line)
 {
     using var document = JsonDocument.Parse(line);
@@ -42,6 +61,32 @@ while (await Console.In.ReadLineAsync() is { } line)
         await Console.Out.FlushAsync();
         continue;
     }
+    if (scenario == "variants" && method == "session/new")
+    {
+        model = "fast";
+        reasoning = "low";
+        stream = false;
+    }
+    if (scenario == "variants" && method == "session/set_config_option")
+    {
+        var parameters = request.GetProperty("params");
+        var value = parameters.GetProperty("value");
+        switch (parameters.GetProperty("configId").GetString())
+        {
+            case "model":
+                model = value.GetString()!;
+                reasoning = model == "fast" ? "low" : "high";
+                break;
+            case "effort":
+                reasoning = value.GetString()!;
+                break;
+            case "stream":
+                if (parameters.GetProperty("type").GetString() != "boolean") return 1;
+                stream = value.GetBoolean();
+                break;
+        }
+    }
+
     object result = method switch
     {
         "initialize" when authFile is not null => new
@@ -54,6 +99,8 @@ while (await Console.In.ReadLineAsync() is { } line)
         },
         "auth/status" => new { state = authenticated ? "authenticated" : "unauthenticated" },
         "initialize" => new { protocolVersion = 1, agentCapabilities = new { promptCapabilities = new { image = true, audio = false } }, agentInfo = new { name = "fake-acp", version = "1" }, authMethods = new[] { new { id = "fake-login", name = "Fake login" } } },
+        "session/new" when scenario == "variants" => new { sessionId = "fake-session", configOptions = VariantOptions() },
+        "session/set_config_option" when scenario == "variants" => new { configOptions = VariantOptions() },
         "session/new" => new { sessionId = "fake-session", models = new { currentModelId = "fake-model", availableModels = new[] { new { modelId = "fake-model", name = "Fake" } } } },
         _ => new { }
     };
@@ -75,7 +122,7 @@ while (await Console.In.ReadLineAsync() is { } line)
         {
             jsonrpc = "2.0",
             method = "session/update",
-            @params = new { sessionId = "fake-session", update = new { sessionUpdate = "agent_message_chunk", content = new { type = "text", text = "A concise cached-content description." } } }
+            @params = new { sessionId = "fake-session", update = new { sessionUpdate = "agent_message_chunk", content = new { type = "text", text = scenario == "variants" ? $"{model}/{reasoning}/{stream}" : "A concise cached-content description." } } }
         }));
         result = new { stopReason = "end_turn" };
     }

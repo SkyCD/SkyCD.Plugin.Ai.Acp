@@ -1,5 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using System.Security.Cryptography;
 using System.Text;
 using SkyCD.Plugin.Ai.Acp.Models;
@@ -129,6 +133,37 @@ public sealed class AcpTargetAdvertisementTests
         });
 
         Assert.Equal("Gemini CLI", Assert.Single(plugin.AvailableAIServiceProviders).Name.Replace(" · ACP", ""));
+    }
+
+    [Fact]
+    public async Task ConfiguredAgentExposesEachAvailableVariantAndAppliesItBeforePrompting()
+    {
+        using var workspace = new TestWorkspace();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var executable = Path.Combine(AppContext.BaseDirectory, "FakeAgent",
+            OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent");
+        var plugin = AcpPluginFixture.Create(workspace.Root, options: new DescriptionAgentOptions
+        {
+            Enabled = true,
+            Executable = executable,
+            Arguments = ["variants"]
+        }, discoverVariants: true);
+
+        var services = plugin.AvailableAIServiceProviders;
+        while (services.Count == 1)
+        {
+            await Task.Delay(25, timeout.Token);
+            services = plugin.AvailableAIServiceProviders;
+        }
+
+        Assert.Equal(6, services.Count);
+        Assert.Equal(6, services.Select(service => service.Id).Distinct().Count());
+        Assert.Equal(2, services.Count(service => service.Model == "fast" && service.Reasoning == AIReasoningLevel.Low));
+        Assert.Equal(2, services.Count(service => service.Model == "deep" && service.Reasoning == AIReasoningLevel.High));
+        var selected = Assert.Single(services, service => service.Model == "deep"
+            && service.Reasoning == AIReasoningLevel.Maximum && service.Name.EndsWith("Streaming: on", StringComparison.Ordinal));
+        var result = await selected.AskAsync("Hello", cancellationToken: timeout.Token);
+        Assert.Equal("deep/maximum/True", result.Text);
     }
 
     private static AcpPlugin OpenPlugin(TestWorkspace workspace, DescriptionAgentOptions options) =>

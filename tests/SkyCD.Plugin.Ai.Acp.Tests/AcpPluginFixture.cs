@@ -18,7 +18,7 @@ internal static class AcpPluginFixture
     internal static AcpPlugin Create(string dataDirectory,
         IHttpClient? httpClient = null,
         IPluginDatabaseService? settingsStorage = null, IRuntimeManager? runtimes = null,
-        DescriptionAgentOptions? options = null)
+        DescriptionAgentOptions? options = null, bool discoverVariants = false)
     {
         settingsStorage ??= new FakeSettingsStorage();
         if (options is not null)
@@ -26,7 +26,7 @@ internal static class AcpPluginFixture
             new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection("acp-description-settings")).Save(options);
         }
 
-        return new AcpPlugin(dataDirectory, httpClient ?? DefaultHttpClient, settingsStorage, runtimes: runtimes);
+        return new AcpPlugin(dataDirectory, httpClient ?? DefaultHttpClient, settingsStorage, runtimes: runtimes, discoverVariants: discoverVariants);
     }
 
     private sealed class UnexpectedHttpClient : IHttpClient

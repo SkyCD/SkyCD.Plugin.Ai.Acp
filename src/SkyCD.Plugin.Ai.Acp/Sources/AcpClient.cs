@@ -13,7 +13,7 @@ using SkyCD.Plugin.Ai.Acp.Models;
 namespace SkyCD.Plugin.Ai.Acp.Sources;
 
 /// <summary>One ACP protocol session over a running agent process.</summary>
-public sealed class AcpClient
+public sealed partial class AcpClient
 {
     private readonly TextReader input;
     private readonly TextWriter output;
@@ -24,6 +24,7 @@ public sealed class AcpClient
     private int available;
     private int requestId;
     private string? sessionId;
+    private JsonElement configUpdate;
     private IReadOnlyList<AcpAuthenticationMethod> authMethods = [];
 
     public AcpClient(TextReader input, TextWriter output, int maximumOutput)
@@ -94,7 +95,13 @@ public sealed class AcpClient
         var initialized = await RequestAsync("initialize", new
         {
             protocolVersion = 1,
-            clientCapabilities = new { fs = new { readTextFile = false, writeTextFile = false }, terminal = false, auth = new { terminal = terminalAuth } },
+            clientCapabilities = new
+            {
+                fs = new { readTextFile = false, writeTextFile = false },
+                terminal = false,
+                auth = new { terminal = terminalAuth },
+                session = new { configOptions = new { boolean = new { } } }
+            },
             clientInfo = new { name = "skycd-acp", version = AcpPlugin.PluginVersion }
         }, cancellationToken);
         if (!initialized.TryGetProperty("protocolVersion", out var version) || version.GetInt32() != 1)
@@ -154,28 +161,26 @@ public sealed class AcpClient
         && auth.TryGetProperty(capability, out var value)
         && value.ValueKind == JsonValueKind.Object;
 
-    private async Task<string?> OpenSessionAsync(DescriptionAgentOptions options, string directory,
+    private async Task<JsonElement> OpenSessionAsync(DescriptionAgentOptions options, string directory,
         CancellationToken cancellationToken)
     {
         var session = await RequestAsync("session/new", new { cwd = directory, mcpServers = Array.Empty<object>() },
             cancellationToken);
         sessionId = session.GetProperty("sessionId").GetString();
         if (string.IsNullOrWhiteSpace(sessionId)) throw new MissingAgentSessionIdException();
-        string? model = session.TryGetProperty("models", out var models) && models.TryGetProperty("currentModelId", out var current)
-            ? current.GetString() : null;
         if (!string.IsNullOrWhiteSpace(options.Model))
         {
-            if (!session.TryGetProperty("models", out models) || !models.TryGetProperty("availableModels", out var choices)
-                || !choices.EnumerateArray().Any(choice => choice.GetProperty("modelId").GetString() == options.Model))
-                throw new UnknownAcpModelException();
-            await RequestAsync("session/set_model", new { sessionId, modelId = options.Model }, cancellationToken);
-            model = options.Model;
+            var available = ReadOptions(session);
+            var choice = available.FirstOrDefault(option => option.Category == "model")?.Choices
+                .FirstOrDefault(candidate => candidate.Value == options.Model) ?? throw new UnknownAcpModelException();
+            await ApplySelectionAsync(available, choice, cancellationToken);
         }
-        return model;
+        return session;
     }
 
     internal async Task<string> CompleteContentAsync(DescriptionAgentOptions options, string input,
-        string? instructions, AttachedFile[]? files, string directory, CancellationToken cancellationToken)
+        string? instructions, AttachedFile[]? files, string directory, CancellationToken cancellationToken,
+        AcpSessionVariant? variant = null)
     {
         var initialized = await InitializeAsync(options, cancellationToken);
         var capabilities = initialized.TryGetProperty("agentCapabilities", out var caps)
@@ -207,7 +212,14 @@ public sealed class AcpClient
             remainingBytes -= file.Data.Length;
         }
 
-        await OpenSessionAsync(options, directory, cancellationToken);
+        var session = await OpenSessionAsync(variant is null ? options : options with { Model = null }, directory, cancellationToken);
+        if (variant is not null)
+        {
+            var applied = await ApplySelectionsAsync(ReadOptions(session), variant.Steps, cancellationToken);
+            if (!MatchesSelections(applied, variant.Selections))
+                throw new GenerationAgentNotConfiguredException();
+        }
+
         var completed = await RequestAsync("session/prompt", new { sessionId, prompt }, cancellationToken);
         var text = response.ToString().Trim();
         if (!completed.TryGetProperty("stopReason", out var reason) || reason.GetString() != "end_turn" || text.Length == 0)
@@ -219,6 +231,7 @@ public sealed class AcpClient
 
     private async Task<JsonElement> RequestAsync(string method, object parameters, CancellationToken cancellationToken)
     {
+        configUpdate = default;
         var id = ++requestId;
         await SendAsync(new { jsonrpc = "2.0", id, method, @params = parameters }, cancellationToken);
         while (true)
@@ -246,6 +259,11 @@ public sealed class AcpClient
                     var kind = update.GetProperty("sessionUpdate").GetString();
                     if (kind is "tool_call" or "tool_call_update")
                         throw new ForbiddenDescriptionToolCallException();
+                    if (kind == "config_option_update" && update.TryGetProperty("configOptions", out var config)
+                        && config.ValueKind == JsonValueKind.Array)
+                    {
+                        configUpdate = config.Clone();
+                    }
                     if (kind == "agent_message_chunk")
                     {
                         var content = update.GetProperty("content");

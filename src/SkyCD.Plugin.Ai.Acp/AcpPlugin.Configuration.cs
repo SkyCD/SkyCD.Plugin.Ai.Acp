@@ -16,10 +16,20 @@ public sealed partial class AcpPlugin
     /// <summary>Configuration page that selects and manages the ACP agent.</summary>
     public const string AgentsConfigurationId = "acp";
 
-    internal async Task<Models.AcpConnectionCheck> CheckAgentConnectionAsync(
-        Models.AcpAgentChoice agent, string? methodId, CancellationToken cancellationToken)
-        => await service.CheckConnectionAsync(
-            await WithPreferredNodeAsync(CreateConnectionOptions(agent, methodId), cancellationToken), cancellationToken);
+    internal async Task<AcpConnectionCheck> CheckAgentConnectionAsync(
+        AcpAgentChoice agent, string? methodId, CancellationToken cancellationToken)
+    {
+        var options = CreateConnectionOptions(agent, methodId);
+        var check = await service.CheckConnectionAsync(
+            await WithPreferredNodeAsync(options, cancellationToken), cancellationToken);
+        if (discoverVariants && check.SessionOpened && ReadConfiguredOptions() is { } configured
+            && SameExecutable(configured.Executable, options.Executable) && configured.Arguments.SequenceEqual(options.Arguments))
+        {
+            QueueVariantDiscovery(configured);
+        }
+
+        return check;
+    }
 
     internal async Task<bool> LogoutAgentAsync(Models.AcpAgentChoice agent, CancellationToken cancellationToken)
         => await service.LogoutAsync(
