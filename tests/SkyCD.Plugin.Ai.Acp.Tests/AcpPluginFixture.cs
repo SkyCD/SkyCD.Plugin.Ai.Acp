@@ -7,6 +7,7 @@ using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.Plugin.Ai.Acp.Models;
+using SkyCD.Plugin.Ai.Acp.Sources;
 
 namespace SkyCD.Plugin.Ai.Acp.Tests;
 
@@ -14,10 +15,19 @@ internal static class AcpPluginFixture
 {
     internal static IHttpClient DefaultHttpClient { get; } = new UnexpectedHttpClient();
 
-    internal static AcpPlugin Create(string configurationPath,
+    internal static AcpPlugin Create(string dataDirectory,
         IHttpClient? httpClient = null,
-        IPluginDatabaseService? settingsStorage = null, IRuntimeManager? runtimes = null) =>
-        new(configurationPath, httpClient ?? DefaultHttpClient, settingsStorage ?? new FakeSettingsStorage(), runtimes: runtimes);
+        IPluginDatabaseService? settingsStorage = null, IRuntimeManager? runtimes = null,
+        DescriptionAgentOptions? options = null)
+    {
+        settingsStorage ??= new FakeSettingsStorage();
+        if (options is not null)
+        {
+            new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection("acp-description-settings")).Save(options);
+        }
+
+        return new AcpPlugin(dataDirectory, httpClient ?? DefaultHttpClient, settingsStorage, runtimes: runtimes);
+    }
 
     private sealed class UnexpectedHttpClient : IHttpClient
     {

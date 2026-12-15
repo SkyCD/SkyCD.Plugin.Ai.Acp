@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.TestSupport;
 using Xunit;
@@ -28,8 +27,7 @@ public sealed class AcpConfigurationMatrixTests
             Model = "test-model",
             ProcessingDestination = destination
         };
-        var path = workspace.CreateFile("ai-descriptions.json", JsonSerializer.Serialize(options));
-        var plugin = AcpPluginFixture.Create(path);
+        var plugin = AcpPluginFixture.Create(workspace.Root, options: options);
 
         var services = plugin.AvailableAIServiceProviders;
         if (!enabled)

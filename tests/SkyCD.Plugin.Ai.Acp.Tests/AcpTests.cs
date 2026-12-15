@@ -71,7 +71,7 @@ public sealed class AcpTests
             : new { uvx = new { package = "test-agent==1.0.0" } };
         await File.WriteAllTextAsync(Path.Combine(workspace.Root, AcpAgentRegistry.FileName),
             Json(new { version = "1.0.0", agents = new[] { new { id = "test-agent", name = "Test Agent", version = "1.0.0", distribution } } }));
-        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "settings.json"));
+        var plugin = AcpPluginFixture.Create(workspace.Root);
 
         var error = await Assert.ThrowsAsync<RequiredRuntimeUnavailableException>(() =>
             plugin.InstallAgentAsync("test-agent", CancellationToken.None));
@@ -91,7 +91,7 @@ public sealed class AcpTests
             "distribution":{"uvx":{"package":"test-agent==1.0.0"}}}]}
             """);
         var runtimes = new FailingUvManager(Path.Combine(workspace.Root, "python"));
-        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "settings.json"), runtimes: runtimes);
+        var plugin = AcpPluginFixture.Create(workspace.Root, runtimes: runtimes);
 
         await Assert.ThrowsAsync<AgentInstallerExitFailureException>(() =>
             plugin.InstallAgentAsync("test-agent", CancellationToken.None));
@@ -276,7 +276,7 @@ public sealed class AcpTests
             OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent"));
         var agent = new AcpAgentChoice("Fake", executable, ["requires-login"]);
         using var workspace = new TestWorkspace();
-        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "description.json"));
+        var plugin = AcpPluginFixture.Create(workspace.Root);
 
         var required = await plugin.CheckAgentConnectionAsync(agent, null, default);
         Assert.False(required.SessionOpened);
@@ -297,7 +297,7 @@ public sealed class AcpTests
         var executable = Path.Combine(AppContext.BaseDirectory, "FakeAgent",
             OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent");
         var agent = new AcpAgentChoice("Fake", executable, ["login-flow", authFile]);
-        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "description.json"));
+        var plugin = AcpPluginFixture.Create(workspace.Root);
         using var page = new AcpAgentsPageViewModel(plugin.GetAgentSettings, _ => Task.CompletedTask,
             plugin.InstallAgentAsync, plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings,
             new Dictionary<string, string?>(), plugin: plugin);
@@ -339,7 +339,7 @@ public sealed class AcpTests
         var executable = Path.Combine(AppContext.BaseDirectory, "FakeAgent",
             OperatingSystem.IsWindows() ? "SkyCD.Acp.FakeAgent.exe" : "SkyCD.Acp.FakeAgent");
         var agent = new AcpAgentChoice("Fake", executable, ["terminal-login-flow", authFile]);
-        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "description.json"));
+        var plugin = AcpPluginFixture.Create(workspace.Root);
         var check = await plugin.CheckAgentConnectionAsync(agent, null, default);
         Assert.False(check.SessionOpened);
         Assert.Equal("unauthenticated", check.AuthState);
@@ -440,7 +440,7 @@ public sealed class AcpTests
         using var workspace = new TestWorkspace();
         var directory = new DirectoryInfo(workspace.Root);
         var configurationPath = Path.Combine(directory.FullName, "settings.json");
-        var plugin = AcpPluginFixture.Create(configurationPath);
+        var plugin = AcpPluginFixture.Create(directory.FullName);
         Assert.DoesNotContain(typeof(AcpPlugin).GetInterfaces(), type => type == typeof(IMenuPluginCapability));
         Assert.NotNull(plugin.GetAgentSettings().RegistryStatus);
 
@@ -507,11 +507,10 @@ public sealed class AcpTests
     }
 
     [Fact]
-    public async Task SettingsRepairsPreserveLaunchArgumentsAndLegacyConfiguration()
+    public async Task SettingsRepairsPreserveLaunchArguments()
     {
         using var workspace = new TestWorkspace();
         var directory = new DirectoryInfo(workspace.Root);
-        var configuration = Path.Combine(directory.FullName, "settings.json");
         var local = directory.CreateSubdirectory("acp-agents");
         var executable = Path.Combine(local.FullName, OperatingSystem.IsWindows() ? "agent.exe" : "agent");
         File.WriteAllText(executable, "");
@@ -525,25 +524,15 @@ public sealed class AcpTests
             version = "1.0.0",
             agents = new[] { new { id = "agent", name = "Agent", version = "1", distribution = new { binary = targets } } }
         }));
-        var plugin = AcpPluginFixture.Create(configuration);
+        var plugin = AcpPluginFixture.Create(directory.FullName);
         var detected = plugin.GetAgentSettings().Agents.First(agent => agent.Name == "Agent");
         Assert.Equal(arguments, detected.Arguments);
         plugin.SaveAgentSettings(detected);
         Assert.Equal(arguments, plugin.GetAgentSettings().SelectedAgent!.Arguments);
 
-        var legacy = Json(new { Executable = executable, Arguments = (string[]?)null });
-        File.WriteAllText(configuration, legacy);
-        plugin = AcpPluginFixture.Create(configuration);
-        var settings = plugin.GetAgentSettings();
-        Assert.Empty(settings.SelectedAgent!.Arguments);
         var page = await OpenAgentsPageAsync(plugin);
-        Assert.NotEmpty(page.AcpAgents);
         Assert.Equal(executable, page.SelectedAcpAgent?.Executable);
         Assert.Null(page.AcpRegistryStatus);
-        plugin.SaveAgentSettings(settings.SelectedAgent);
-        Assert.Empty(plugin.GetAgentSettings().SelectedAgent!.Arguments);
-        Assert.Equal(legacy, File.ReadAllText(configuration));
-        Assert.Empty(Directory.GetFiles(directory.FullName, "*.tmp"));
 
         File.Delete(executable);
         page.Dispose();
@@ -566,12 +555,11 @@ public sealed class AcpTests
     {
         using var workspace = new TestWorkspace();
         var directory = new DirectoryInfo(workspace.Root);
-        var configuration = Path.Combine(directory.FullName, "settings.json");
         var executable = Path.Combine(directory.FullName, OperatingSystem.IsWindows() ? "agent.exe" : "agent");
         File.WriteAllText(executable, "");
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-        File.WriteAllText(configuration, Json(new { Enabled = enabled, Executable = executable }));
-        var plugin = AcpPluginFixture.Create(configuration);
+        var plugin = AcpPluginFixture.Create(directory.FullName,
+            options: new DescriptionAgentOptions { Enabled = enabled, Executable = executable });
         Assert.Equal(enabled, plugin.AvailableAIServiceProviders.Count > 0);
         var selected = plugin.GetAgentSettings().SelectedAgent!;
         plugin.SaveAgentSettings(selected);
@@ -602,7 +590,7 @@ public sealed class AcpTests
             version = "1.0.0",
             agents = new[] { new { id = "package-agent", name = "Package Agent", version = "1.2.3", distribution } }
         }));
-        var plugin = AcpPluginFixture.Create(Path.Combine(workspace.Root, "settings.json"));
+        var plugin = AcpPluginFixture.Create(workspace.Root);
 
         using var page = await OpenAgentsPageAsync(plugin);
 
@@ -667,7 +655,7 @@ public sealed class AcpTests
         }));
         await WriteRegistryAsync("1.0.0");
         var settingsPath = Path.Combine(directory.FullName, "settings.json");
-        var plugin = AcpPluginFixture.Create(settingsPath, handler);
+        var plugin = AcpPluginFixture.Create(directory.FullName, handler);
         var page = await OpenAgentsPageAsync(plugin);
         var agent = Assert.Single(page.AvailableAcpAgents);
         Assert.True(agent.CanInstall);
@@ -774,7 +762,7 @@ public sealed class AcpTests
         File.WriteAllText(executable, "");
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         var storage = new FakeSettingsStorage();
-        var plugin = AcpPluginFixture.Create(configuration, settingsStorage: storage);
+        var plugin = AcpPluginFixture.Create(directory.FullName, settingsStorage: storage);
         var choice = new AcpAgentChoice("Agent", executable, []);
         if (existing) plugin.SaveAgentSettings(choice);
 

@@ -1,7 +1,6 @@
 using SkyCD.SDK.Services;
 using System;
 using System.IO;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
@@ -14,8 +13,7 @@ using Xunit;
 namespace SkyCD.Plugin.Ai.Acp.Tests;
 
 /// <summary>
-/// Issue #2511: ACP settings use the host-provided application storage, so saving no longer needs
-/// an ai-descriptions.json.agent-lock file next to the legacy JSON configuration.
+/// ACP settings persist through host-provided application storage.
 /// </summary>
 public sealed class AcpSettingsStorageTests : IDisposable
 {
@@ -23,41 +21,14 @@ public sealed class AcpSettingsStorageTests : IDisposable
 
     public void Dispose() => workspace.Dispose();
 
-    private string SettingsFile => Path.Combine(workspace.Root, "config", "ai-descriptions.json");
+    private string DataDirectory => Path.Combine(workspace.Root, "config");
 
-    private AcpPlugin CreatePlugin(IPluginDatabaseService storage) => AcpPluginFixture.Create(SettingsFile, settingsStorage: storage);
+    private AcpPlugin CreatePlugin(IPluginDatabaseService storage) => AcpPluginFixture.Create(DataDirectory, settingsStorage: storage);
 
     private static string Executable() => Environment.ProcessPath!;
 
     [Fact]
-    public void Constructor_MigratesLegacyFileOnceAndLeavesItUntouched()
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile)!);
-        var legacy = JsonSerializer.Serialize(new
-        {
-            enabled = true,
-            executable = Executable(),
-            arguments = Array.Empty<string>(),
-            model = "legacy-model",
-            processingDestination = "unknown"
-        });
-        File.WriteAllText(SettingsFile, legacy);
-        var storage = new FakeSettingsStorage();
-
-        var first = CreatePlugin(storage);
-        Assert.Equal("legacy-model", Assert.Single(first.AvailableAIServiceProviders).Model);
-
-        var rewritten = legacy.Replace("legacy-model", "rewritten-model", StringComparison.Ordinal);
-        File.WriteAllText(SettingsFile, rewritten);
-        var second = CreatePlugin(storage);
-
-        Assert.Equal("legacy-model", Assert.Single(second.AvailableAIServiceProviders).Model);
-        Assert.Equal(rewritten, File.ReadAllText(SettingsFile));
-        Assert.Equal(["acp-description-settings", "acp-registry-cache", "acp-description-settings", "acp-registry-cache"], storage.OpenedCollections);
-    }
-
-    [Fact]
-    public void AppStorage_PersistsSelectionAcrossInstancesWithoutLegacyFiles()
+    public void AppStorage_PersistsSelectionAcrossInstances()
     {
         var storage = new FakeSettingsStorage();
         var executable = Executable();
@@ -66,7 +37,7 @@ public sealed class AcpSettingsStorageTests : IDisposable
         first.SaveAgentSettings(new AcpAgentChoice("Agent", executable, ["--acp"]), activate: true);
 
         Assert.Equal(["acp-description-settings", "acp-registry-cache"], storage.OpenedCollections);
-        Assert.False(Directory.Exists(Path.GetDirectoryName(SettingsFile)));
+        Assert.False(Directory.Exists(DataDirectory));
 
         var second = CreatePlugin(storage);
 
@@ -125,8 +96,8 @@ public sealed class AcpSettingsStorageTests : IDisposable
 
         plugin.SaveAgentSettings(new AcpAgentChoice("Agent", Executable(), ["--acp"]), activate: true);
 
-        Assert.False(File.Exists(SettingsFile));
-        Assert.False(Directory.Exists(Path.GetDirectoryName(SettingsFile)));
+        Assert.False(File.Exists(Path.Combine(DataDirectory, "ai-descriptions.json")));
+        Assert.False(Directory.Exists(DataDirectory));
         Assert.True((CreatePlugin(storage).AvailableAIServiceProviders.Count > 0));
     }
 }

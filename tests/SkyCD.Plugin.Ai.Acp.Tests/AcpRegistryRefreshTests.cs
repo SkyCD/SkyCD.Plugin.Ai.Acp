@@ -34,7 +34,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         using (var database = new Database("application", databaseConfiguration))
         {
             var pluginStorage = new AppPluginStorageApi(database, "acp-description");
-            var plugin = AcpPluginFixture.Create(ConfigurationPath(), new RegistryHandler(RegistryJson), pluginStorage);
+            var plugin = AcpPluginFixture.Create(DataDirectory(), new RegistryHandler(RegistryJson), pluginStorage);
 
             await plugin.RefreshRegistryAsync(CancellationToken.None);
 
@@ -42,12 +42,12 @@ public sealed class AcpRegistryRefreshTests : IDisposable
             Assert.Empty(pluginStorage.OpenCollection("acp-description-settings").GetAll());
         }
 
-        var configurationDirectory = Path.GetDirectoryName(ConfigurationPath())!;
+        var configurationDirectory = DataDirectory();
         Assert.False(File.Exists(Path.Combine(configurationDirectory, AcpAgentRegistry.FileName)));
         Assert.Single(Directory.GetFiles(Path.Combine(configurationDirectory, "acp-icons"), "*.svg"));
 
         using var reopened = new Database("application", databaseConfiguration);
-        var offlinePlugin = AcpPluginFixture.Create(ConfigurationPath(),
+        var offlinePlugin = AcpPluginFixture.Create(DataDirectory(),
             settingsStorage: new AppPluginStorageApi(reopened, "acp-description"));
         Assert.Equal("demo", Assert.Single(offlinePlugin.GetAgentSettings().Agents).RegistryId);
     }
@@ -55,7 +55,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
     [Fact]
     public async Task RefreshRegistry_ReplacesTheLegacyCacheForReaders()
     {
-        var configurationDirectory = Path.GetDirectoryName(ConfigurationPath())!;
+        var configurationDirectory = DataDirectory();
         Directory.CreateDirectory(configurationDirectory);
         File.WriteAllText(Path.Combine(configurationDirectory, AcpAgentRegistry.FileName),
             RegistryJson.Replace("\"demo\"", "\"legacy\"", StringComparison.Ordinal));
@@ -142,9 +142,9 @@ public sealed class AcpRegistryRefreshTests : IDisposable
     private AcpPlugin RefreshPlugin(string registryJson) => CreatePlugin(new RegistryHandler(registryJson));
 
     private AcpPlugin CreatePlugin(IHttpClient httpClient) =>
-        AcpPluginFixture.Create(ConfigurationPath(), httpClient, storage);
+        AcpPluginFixture.Create(DataDirectory(), httpClient, storage);
 
-    private string ConfigurationPath() => Path.Combine(workspace.Root, "config", "ai-descriptions.json");
+    private string DataDirectory() => Path.Combine(workspace.Root, "config");
 
     private sealed class RegistryHandler(string payload) : IHttpClient
     {

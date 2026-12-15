@@ -14,6 +14,8 @@ namespace SkyCD.Plugin.Ai.Acp.Sources;
 /// </summary>
 internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection collection) : IDescriptionSettingsStore
 {
+    private const int MaximumBytes = 65536;
+
     internal const string DocumentId = "settings";
     internal const string JsonField = "json";
     internal const string SchemaVersionField = "schemaVersion";
@@ -33,7 +35,7 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
             if (!document.Fields.TryGetValue(JsonField, out var value) || value is not string json ||
                 json.Length == 0)
                 throw new InvalidDescriptionConfigurationException();
-            if (Encoding.UTF8.GetByteCount(json) > FileDescriptionSettingsStore.MaximumBytes)
+            if (Encoding.UTF8.GetByteCount(json) > MaximumBytes)
                 throw new DescriptionConfigurationTooLargeException();
             var options = JsonSerializer.Deserialize<DescriptionAgentOptions>(json, ReadOptions)
                 ?? throw new InvalidDescriptionConfigurationException();
@@ -65,7 +67,7 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
             throw new InvalidDescriptionConfigurationException();
         }
 
-        if (Encoding.UTF8.GetByteCount(json) > FileDescriptionSettingsStore.MaximumBytes)
+        if (Encoding.UTF8.GetByteCount(json) > MaximumBytes)
             throw new DescriptionConfigurationTooLargeException();
 
         try
@@ -79,19 +81,6 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             throw new DescriptionSettingsSaveFailureException(exception.GetType().Name);
-        }
-    }
-
-    /// <summary>Whether the host storage already holds settings, so a legacy file is migrated only once.</summary>
-    internal bool HasSettings()
-    {
-        try
-        {
-            return collection.Get(DocumentId) is not null;
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            throw new DescriptionSettingsReadFailureException(exception.GetType().Name);
         }
     }
 }

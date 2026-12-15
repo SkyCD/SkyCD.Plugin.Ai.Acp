@@ -22,9 +22,9 @@ public sealed class AcpCapabilityTests
         var storage = new FakeSettingsStorage();
 
         Assert.Throws<System.ArgumentNullException>("httpClient",
-            () => new AcpPlugin("ai-descriptions.json", null!, storage));
+            () => new AcpPlugin(".", null!, storage));
         Assert.Throws<System.ArgumentNullException>("settingsStorage",
-            () => new AcpPlugin("ai-descriptions.json", AcpPluginFixture.DefaultHttpClient, null!));
+            () => new AcpPlugin(".", AcpPluginFixture.DefaultHttpClient, null!));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class AcpCapabilityTests
     {
         using var workspace = new TestWorkspace();
         var directory = workspace.Root;
-        var plugin = new AcpPlugin(Path.Combine(directory, "ai-descriptions.json"),
+        var plugin = new AcpPlugin(directory,
             AcpPluginFixture.DefaultHttpClient, new FakeSettingsStorage(), translations: new LithuanianTranslations());
         var underlying = new IOException("Private I/O diagnostic.");
         var failure = new RegistryDownloadReadFailureException(underlying);
@@ -79,7 +79,7 @@ public sealed class AcpCapabilityTests
     public void InstallerFailureUsesItsLocalLabelAndExitCode()
     {
         using var workspace = new TestWorkspace();
-        var plugin = new AcpPlugin(Path.Combine(workspace.Root, "ai-descriptions.json"),
+        var plugin = new AcpPlugin(workspace.Root,
             AcpPluginFixture.DefaultHttpClient, new FakeSettingsStorage(), translations: new LithuanianTranslations());
         var failure = new AgentInstallerExitFailureException("npm", 42);
 
@@ -93,7 +93,7 @@ public sealed class AcpCapabilityTests
     public void MissingConfigurationHasLocalizedSetupFailure()
     {
         using var workspace = new TestWorkspace();
-        var plugin = new AcpPlugin(Path.Combine(workspace.Root, "ai-descriptions.json"),
+        var plugin = new AcpPlugin(workspace.Root,
             AcpPluginFixture.DefaultHttpClient, new FakeSettingsStorage(), translations: new LithuanianTranslations());
 
         Assert.Equal("Prieš generuodami aprašus sukonfigūruokite ACP agentą.", plugin.DescribeFailure(new MissingDescriptionConfigurationException()));
@@ -131,7 +131,7 @@ public sealed class AcpCapabilityTests
     [Fact]
     public void ConfigurationPageJoinsTheArtificialIntelligenceGroup()
     {
-        var descriptor = Assert.Single(AcpPluginFixture.Create("ai-descriptions.json").Configurations);
+        var descriptor = Assert.Single(AcpPluginFixture.Create(".").Configurations);
 
         Assert.Equal(LocalizationService.Current.Get(HostTextKeys.AiGroup), descriptor.Group);
     }

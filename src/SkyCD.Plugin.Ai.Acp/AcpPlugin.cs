@@ -42,25 +42,23 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
 
     public AcpPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient,
         IRuntimeManager runtimes, ITranslationProvider? translations = null) : this(
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD", "ai-descriptions.json"),
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD"),
         httpClient, settingsStorage, logger, translations, runtimes ?? throw new ArgumentNullException(nameof(runtimes)))
     {
     }
 
-    internal AcpPlugin(string configurationPath,
+    internal AcpPlugin(string dataDirectory,
         IHttpClient httpClient,
         IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationProvider? translations = null,
         IRuntimeManager? runtimes = null)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(configurationPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);
         ArgumentNullException.ThrowIfNull(httpClient);
         ArgumentNullException.ThrowIfNull(settingsStorage);
 
-        dataDirectory = Path.GetDirectoryName(Path.GetFullPath(configurationPath))!;
-        var appStore = new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection(SettingsCollectionName));
-        TryMigrateLegacySettings(configurationPath, appStore);
-        settingsStore = appStore;
-        registrySource = new AcpRegistrySource(httpClient, settingsStorage, dataDirectory);
+        this.dataDirectory = Path.GetFullPath(dataDirectory);
+        settingsStore = new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection(SettingsCollectionName));
+        registrySource = new AcpRegistrySource(httpClient, settingsStorage, this.dataDirectory);
         this.httpClient = httpClient;
         this.runtimes = runtimes;
         uvAgentInstaller = new UvAgentInstaller(runtimes);
@@ -76,20 +74,6 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
         }
 
         return translations.FindExceptionTranslation(exception) ?? exception.Message;
-    }
-
-    private static void TryMigrateLegacySettings(string configurationPath, AppStorageDescriptionSettingsStore appStore)
-    {
-        try
-        {
-            if (appStore.HasSettings()) return;
-            if (new FileDescriptionSettingsStore(configurationPath).Load() is { } legacy) appStore.Save(legacy);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-            or DescriptionAgentException or JsonException)
-        {
-            // Migration is best effort: the host store stays usable and the legacy file is left in place.
-        }
     }
 
     public IReadOnlyList<IArtificialIntelligenceService> AvailableAIServiceProviders

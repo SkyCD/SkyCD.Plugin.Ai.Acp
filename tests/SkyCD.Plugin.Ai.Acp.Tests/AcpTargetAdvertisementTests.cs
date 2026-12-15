@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.TestSupport;
 using Xunit;
@@ -52,7 +51,7 @@ public sealed class AcpTargetAdvertisementTests
     }
 
     [Fact]
-    public void LegacySettingsKeepExecutableDisplayName()
+    public void UnnamedAgentUsesExecutableDisplayName()
     {
         using var workspace = new TestWorkspace();
         var plugin = OpenPlugin(workspace, new DescriptionAgentOptions
@@ -70,18 +69,17 @@ public sealed class AcpTargetAdvertisementTests
     public void CachedRegistryIconFlowsToTarget()
     {
         using var workspace = new TestWorkspace();
-        var directory = Path.GetDirectoryName(workspace.CreateFile("ai-descriptions.json",
-            JsonSerializer.Serialize(new DescriptionAgentOptions
-            {
-                Enabled = true,
-                AgentName = "Gemini CLI",
-                RegistryId = "gemini-cli",
-                Executable = Environment.ProcessPath!
-            })))!;
+        var directory = workspace.Root;
         workspace.CreateFile("acp-registry.json", RegistryCache);
         Directory.CreateDirectory(Path.Combine(directory, "acp-icons"));
         File.WriteAllText(Path.Combine(directory, "acp-icons", IconReceipt + ".json.svg"), IconSvg);
-        var plugin = AcpPluginFixture.Create(Path.Combine(directory, "ai-descriptions.json"));
+        var plugin = OpenPlugin(workspace, new DescriptionAgentOptions
+        {
+            Enabled = true,
+            AgentName = "Gemini CLI",
+            RegistryId = "gemini-cli",
+            Executable = Environment.ProcessPath!
+        });
 
         var target = Assert.Single(plugin.AvailableAIServiceProviders);
 
@@ -109,7 +107,7 @@ public sealed class AcpTargetAdvertisementTests
     public void SaveAgentSettingsRecordsDisplayName()
     {
         using var workspace = new TestWorkspace();
-        var plugin = AcpPluginFixture.Create(workspace.CreateFile("ai-descriptions.json", "{}"));
+        var plugin = AcpPluginFixture.Create(workspace.Root);
 
         plugin.SaveAgentSettings(
             new AcpAgentChoice("Gemini CLI", Environment.ProcessPath!, []) { RegistryId = "gemini-cli" },
@@ -134,7 +132,7 @@ public sealed class AcpTargetAdvertisementTests
     }
 
     private static AcpPlugin OpenPlugin(TestWorkspace workspace, DescriptionAgentOptions options) =>
-        AcpPluginFixture.Create(workspace.CreateFile("ai-descriptions.json", JsonSerializer.Serialize(options)));
+        AcpPluginFixture.Create(workspace.Root, options: options);
 
     private const string RegistryCache = """
         {"version":"1.0","agents":[{"id":"gemini-cli","name":"Gemini CLI","version":"0.2.0","distribution":{"npx":{"package":"@google/gemini-cli"}}}]}

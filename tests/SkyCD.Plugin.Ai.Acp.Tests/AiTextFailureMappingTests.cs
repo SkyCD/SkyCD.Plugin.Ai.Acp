@@ -1,6 +1,5 @@
 using SkyCD.Plugin.Ai.Acp.Sources;
 using System;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
@@ -40,12 +39,8 @@ public sealed class AiTextFailureMappingTests
     {
         using var workspace = new TestWorkspace();
         var storage = new FakeSettingsStorage();
-        var plugin = AcpPluginFixture.Create(workspace.CreateFile("ai-descriptions.json",
-            JsonSerializer.Serialize(new DescriptionAgentOptions
-            {
-                Enabled = true,
-                Executable = Environment.ProcessPath!
-            })), settingsStorage: storage);
+        var plugin = AcpPluginFixture.Create(workspace.Root, settingsStorage: storage,
+            options: new DescriptionAgentOptions { Enabled = true, Executable = Environment.ProcessPath! });
         var service = Assert.Single(plugin.AvailableAIServiceProviders);
         new AppStorageDescriptionSettingsStore(storage.Collection).Save(new DescriptionAgentOptions
         {
