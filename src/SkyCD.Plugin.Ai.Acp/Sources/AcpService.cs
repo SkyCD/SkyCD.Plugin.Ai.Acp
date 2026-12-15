@@ -107,7 +107,7 @@ public sealed class AcpService
             {
                 try
                 {
-                    await client.SendAsync(new { jsonrpc = "2.0", method = "session/cancel", @params = new { sessionId = session } }, CancellationToken.None)
+                    await client.CancelAsync(session, CancellationToken.None)
                         .WaitAsync(TimeSpan.FromMilliseconds(250));
                 }
                 catch (Exception) { }

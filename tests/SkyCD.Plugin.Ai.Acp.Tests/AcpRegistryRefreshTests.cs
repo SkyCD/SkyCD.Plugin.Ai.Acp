@@ -31,7 +31,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
     public async Task RefreshRegistry_StoresRegistryForAnotherPluginInstance()
     {
         var databaseConfiguration = new DatabaseConfiguration { Directory = workspace.Root };
-        using (var database = new Database("application", databaseConfiguration))
+        using (var database = new Couchbase.Lite.Database("application", databaseConfiguration))
         {
             var pluginStorage = new AppPluginStorageApi(database, "acp-description");
             var plugin = AcpPluginFixture.Create(DataDirectory(), new RegistryHandler(RegistryJson), pluginStorage);
@@ -46,7 +46,7 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         Assert.False(File.Exists(Path.Combine(configurationDirectory, AcpAgentRegistry.FileName)));
         Assert.Single(Directory.GetFiles(Path.Combine(configurationDirectory, "acp-icons"), "*.svg"));
 
-        using var reopened = new Database("application", databaseConfiguration);
+        using var reopened = new Couchbase.Lite.Database("application", databaseConfiguration);
         var offlinePlugin = AcpPluginFixture.Create(DataDirectory(),
             settingsStorage: new AppPluginStorageApi(reopened, "acp-description"));
         Assert.Equal("demo", Assert.Single(offlinePlugin.GetAgentSettings().Agents).RegistryId);
