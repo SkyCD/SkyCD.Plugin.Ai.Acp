@@ -25,3 +25,5 @@ jobs:
     with:
       publish: true
       display-name: 'ACP AI Provider'
+      package-id: SkyCD.Plugin.Ai.Acp
+      min-host-version: 3.0.0

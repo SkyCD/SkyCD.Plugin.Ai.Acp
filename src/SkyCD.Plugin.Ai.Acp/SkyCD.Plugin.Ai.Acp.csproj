@@ -23,7 +23,7 @@
         <PackageReference Include="SharpCompress" Version="0.50.8" />
     </ItemGroup>
     <PropertyGroup>
-        <Version>0.1.6</Version>
+        <Version>0.1.7</Version>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.Ai.Acp</RepositoryUrl>
