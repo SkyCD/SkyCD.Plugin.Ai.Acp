@@ -22,7 +22,7 @@
         "type": "Direct",
         "requested": "[3.0.0-alpha.79, 3.0.0-alpha.79]",
         "resolved": "3.0.0-alpha.79",
-        "contentHash": "lG4yulj1Xb5t2hjkZnNJjf9YSzbtC463Kd6xEHOS5R60C7Z36bZycYifXAwNRulSkK/pLa5H+3Sr6aj+/dGy1g=="
+        "contentHash": "kyRt2UjJfw4B5/Vh3jeRknpHN6i4WXA121QLVB+rbsOd11++vIwZCwtOQ5erDQ0wiDYLeaEcq1UWAXj4KeVLTw=="
       },
       "xunit": {
         "type": "Direct",
@@ -520,7 +520,7 @@
       "SkyCD.UI.Components": {
         "type": "Transitive",
         "resolved": "0.1.0-alpha.13",
-        "contentHash": "vdOgbKdNfZpr2K5PUoIFg7p18hNOgDRm1f+Al56D3OLY76YJ7NUBKZaMUupDaF+2qNx/RdgNVz1uveL6PK7nig==",
+        "contentHash": "tQ7vrle/CUpUHuMsOHcXyyDKMQ9gwdd997JC39jyxgI3xldmocDEg8dW7B0XQuQOWwK9tUTuEOZ5z+WICH4u6w==",
         "dependencies": {
           "Avalonia": "12.1.6",
           "Avalonia.Skia": "12.1.6",
@@ -546,7 +546,7 @@
       "SkyCD.UI.Localization": {
         "type": "Transitive",
         "resolved": "0.1.0-alpha.5",
-        "contentHash": "Kx+gZJHUbYQHOrgXrvNVomVd/m3siNjyCH6Ycglub/MA0NvF/mcQVNmht+kNUu/cu5bT8ImBW3yvxtewi+JNIQ==",
+        "contentHash": "lQMr8axlmHNuV6zZXQJ/9zZuXzEKSLzellfGAxlYoMjMUuaVXnz05xzVco+3SQ9F2WAziePvzrTEY0VOwqQBDA==",
         "dependencies": {
           "Avalonia": "12.1.6",
           "I18Next.Net": "2.0.0",
