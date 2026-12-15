@@ -24,4 +24,4 @@ jobs:
     uses: SkyCD/marketplace-feed-action/.github/workflows/publish.yml@main
     with:
       publish: true
-      display-name: 'Agent Description Generation'
+      display-name: 'ACP AI Provider'
