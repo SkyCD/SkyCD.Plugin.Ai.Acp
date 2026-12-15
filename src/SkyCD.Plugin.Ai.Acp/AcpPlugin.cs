@@ -39,10 +39,10 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
     private readonly AcpService service;
     private readonly bool discoverVariants;
 
-    private readonly ITranslationProvider? translations;
+    private readonly ITranslationService? translations;
 
     public AcpPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient,
-        IRuntimeManager runtimes, ITranslationProvider? translations = null) : this(
+        IRuntimeManager runtimes, ITranslationService? translations = null) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD"),
         httpClient, settingsStorage, logger, translations, runtimes ?? throw new ArgumentNullException(nameof(runtimes)))
     {
@@ -50,7 +50,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
 
     internal AcpPlugin(string dataDirectory,
         IHttpClient httpClient,
-        IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationProvider? translations = null,
+        IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationService? translations = null,
         IRuntimeManager? runtimes = null, bool discoverVariants = true)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);

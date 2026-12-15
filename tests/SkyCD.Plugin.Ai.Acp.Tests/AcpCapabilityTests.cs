@@ -1,3 +1,4 @@
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Ai.Acp.Models;
 using System;
 using System.Linq;
@@ -36,7 +37,7 @@ public sealed class AcpCapabilityTests
             parameter => Assert.Equal(typeof(SkyCD.SDK.Capabilities.Logging.ILogger), parameter.ParameterType),
             parameter => Assert.Equal(typeof(IHttpClient), parameter.ParameterType),
             parameter => Assert.Equal(typeof(SkyCD.SDK.Services.IRuntimeManager), parameter.ParameterType),
-            parameter => Assert.Equal(typeof(ITranslationProvider), parameter.ParameterType));
+            parameter => Assert.Equal(typeof(ITranslationService), parameter.ParameterType));
     }
 
     [Fact]
@@ -99,15 +100,31 @@ public sealed class AcpCapabilityTests
         Assert.Equal("Prieš generuodami aprašus sukonfigūruokite ACP agentą.", plugin.DescribeFailure(new MissingDescriptionConfigurationException()));
     }
 
-    private sealed class RecordingRegistry : ITranslationRegistry
+    private sealed class RecordingRegistry : ITranslationService
     {
+        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Capabilities.AutoTranslation.ConfiguredAutomaticTranslator>
+            ConfiguredAutomaticTranslators => [];
+
+        public System.Threading.Tasks.Task<string> DoAutomaticTranslatationAsync(string serviceId, string text,
+            string? langFrom, string langTo, System.Threading.CancellationToken cancellationToken = default) =>
+            throw new System.NotSupportedException();
+
         public EmbeddedTranslationCatalog? Catalog { get; private set; }
 
         public void RegisterCatalog(EmbeddedTranslationCatalog catalog) => Catalog = catalog;
     }
 
-    private sealed class LithuanianTranslations : ITranslationProvider
+    private sealed class LithuanianTranslations : ITranslationService
     {
+        public void RegisterCatalog(EmbeddedTranslationCatalog catalog) { }
+
+        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Capabilities.AutoTranslation.ConfiguredAutomaticTranslator>
+            ConfiguredAutomaticTranslators => [];
+
+        public System.Threading.Tasks.Task<string> DoAutomaticTranslatationAsync(string serviceId, string text,
+            string? langFrom, string langTo, System.Threading.CancellationToken cancellationToken = default) =>
+            throw new System.NotSupportedException();
+
         public IReadOnlyDictionary<string, string> GetTranslations() => new Dictionary<string, string>();
 
         public string Format(string key, params object[] arguments) => key switch
