@@ -25,11 +25,21 @@
         "resolved": "0.50.8",
         "contentHash": "Loy3gexDEO3smsiokv3553wNDAhWfa6y4f2B8q6Bstc9Xdnmw9nbZtOrlw6YvSbJy6O2yyMgWFINgCazRPZejA=="
       },
+      "ShihaoShen.Acp": {
+        "type": "Direct",
+        "requested": "[0.2.1-beta.1, )",
+        "resolved": "0.2.1-beta.1",
+        "contentHash": "hc4XRyBzyg1Of2MILytbvxGiqlYCAwnI6QeUPHJ0BqwJVdyMC2/E72VDvVMrzFm7zHGl5qbJEBDpHkjhnMwEeg==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.10",
+          "Microsoft.Extensions.Logging.Abstractions": "10.0.10"
+        }
+      },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.79, 3.0.0-alpha.79]",
-        "resolved": "3.0.0-alpha.79",
-        "contentHash": "kyRt2UjJfw4B5/Vh3jeRknpHN6i4WXA121QLVB+rbsOd11++vIwZCwtOQ5erDQ0wiDYLeaEcq1UWAXj4KeVLTw=="
+        "requested": "[3.0.0-alpha.80, 3.0.0-alpha.80]",
+        "resolved": "3.0.0-alpha.80",
+        "contentHash": "avENcVTgOAlNj9B+5FGNoyocFXqqCR3Gu/h+UiPC7irsoGEZ12RC8HkKDuKTWt6F2XQnF1VtWQ7YEbJP7zmESw=="
       },
       "SkyCD.UI.Components": {
         "type": "Direct",
@@ -595,6 +605,19 @@
         "type": "Transitive",
         "resolved": "0.11.6",
         "contentHash": "NdNWGDiZ6eS/Mf/9+QHR91cj1K7Hy+PX9yrHI/zM7xFYuj9IWT2uxtB6sCHjrnxAeLV9fut1R6zHDUGKX6f9lQ=="
+      },
+      "Microsoft.Extensions.DependencyInjection.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.0.10",
+        "contentHash": "z/2xXlFw2aLGjHyEm6E0tQ+In6VfzQzTrtArbQ2c0TQE16ZbyDCMGPvaUT9I0s8rgy9sRWlU2P9waW37qV04qA=="
+      },
+      "Microsoft.Extensions.Logging.Abstractions": {
+        "type": "Transitive",
+        "resolved": "10.0.10",
+        "contentHash": "zkFxGYUvdxAvIKTyXHrmW+Sux53D4SezD9dMyZ6hrwwzPQJNuwCRy1f5W7AvYTqacEGhWF2XderRQG1OvbV8og==",
+        "dependencies": {
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.10"
+        }
       },
       "ShimSkiaSharp": {
         "type": "Transitive",
