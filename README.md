@@ -75,5 +75,5 @@ ask the agent for text.
   restore requires access to the SkyCD GitHub Packages feed.
 - Build and test: `dotnet build SkyCD.slnx -c Release` and `dotnet test SkyCD.slnx -c Release --no-build`.
 
-The plugin is MIT licensed. Licenses and copyright notices of the bundled third-party components are
+Licenses and copyright notices of the bundled third-party components are
 shipped with the plugin in `THIRD-PARTY-NOTICE.txt`.
