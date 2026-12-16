@@ -38,7 +38,7 @@ stay in sync.
    agents) installation SkyCD should use. SkyCD supplies these runtimes; installing an agent or
    downloading a missing runtime needs internet access.
 2. Open **Options → Artificial Intelligence (AI) → ACP agents**. The list shows the agents known to
-   the agent registry — for example *Codex*, *Claude Agent* or *Google Antigravity*. Type in the
+   the agent registry, for example *Codex*, *Claude Agent* or *Google Antigravity*. Type in the
    search box to narrow it down.
 3. Click **Install** on the agent you want. SkyCD downloads it into its own folder and the card moves
    to the installed section.
@@ -52,12 +52,12 @@ stay in sync.
 
 The plugin adds one Options page, **ACP agents**, under **Artificial Intelligence (AI)**:
 
-- **Search box** — filters agents by name and description as you type.
-- **Installed agents** — cards for agents already on this computer, each showing the agent icon,
+- **Search box**: filters agents by name and description as you type.
+- **Installed agents**: cards for agents already on this computer, each showing the agent icon,
   name, description and version, plus **Use** (marks it as the active agent and turns generation on),
   **Login** (checks sign-in, signs in, or signs out), **Update** when a newer registry version exists
   and **Uninstall** to remove a SkyCD-managed copy.
-- **Available in the registry** — cards for agents that are not installed yet, with **Install** and,
+- **Available in the registry**: cards for agents that are not installed yet, with **Install** and,
   when the registry knows the agent's executable name, **Locate** to point SkyCD at a native
   installation you already have instead of downloading another copy.
 - **Save** keeps your choice; without **Use** the previously selected agent stays active and AI
