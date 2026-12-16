@@ -2,6 +2,8 @@ namespace SkyCD.Plugin.Ai.Acp.Models;
 
 internal static class HostTextKeys
 {
+    internal const string CommonCancel = "core.common.cancel";
+    internal const string CommonOk = "core.common.ok";
     internal const string AcpAgentInstallError = "core.message.general.acp_agent_install_error";
     internal const string AcpAgentUninstallError = "core.message.general.acp_agent_uninstall_error";
     internal const string AcpAgentUpdateError = "core.message.general.acp_agent_update_error";

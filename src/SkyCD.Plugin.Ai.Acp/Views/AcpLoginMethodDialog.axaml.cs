@@ -5,7 +5,6 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using SkyCD.Plugin.Ai.Acp.Models;
-using SkyCD.UI.Components.Localization;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.Acp.Views;
@@ -20,8 +19,8 @@ internal sealed partial class AcpLoginMethodDialog : Window
         Title = title;
         Choices.Label = prompt;
         Methods.ItemsSource = methods;
-        ConfirmButton.Content = LocalizationService.Current.Get(UiKeys.Ok);
-        CancelButton.Content = LocalizationService.Current.Get(UiKeys.Cancel);
+        ConfirmButton.Content = LocalizationService.Current.Get(HostTextKeys.CommonOk);
+        CancelButton.Content = LocalizationService.Current.Get(HostTextKeys.CommonCancel);
     }
 
     private void SelectFirstMethod(object? sender, EventArgs e)
