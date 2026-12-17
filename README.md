@@ -73,7 +73,7 @@ ask the agent for text.
 - Development setup: the current .NET SDK; check out [SkyCD](https://github.com/SkyCD/SkyCD) at `main`
   under `.host/SkyCD` (or point the MSBuild property `SkyCDHostRoot` at that checkout);
   restore requires access to the SkyCD GitHub Packages feed.
-- Build and test: `dotnet build SkyCD.slnx -c Release` and `dotnet test SkyCD.slnx -c Release --no-build`.
+- Build and test: `dotnet build SkyCD.Plugin.Ai.Acp.slnx -c Release` and `dotnet test SkyCD.Plugin.Ai.Acp.slnx -c Release --no-build`.
 
 Licenses and copyright notices of the bundled third-party components are
 shipped with the plugin in `THIRD-PARTY-NOTICE.txt`.
