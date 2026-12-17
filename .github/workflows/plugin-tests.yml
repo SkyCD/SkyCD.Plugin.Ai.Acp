@@ -9,6 +9,10 @@ on:
         required: false
         default: ''
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'LICENSE'
+      - 'docs/**'
   merge_group:
   push:
     branches: [main]
