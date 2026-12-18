@@ -1,9 +1,8 @@
 using System;
-using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence.Exceptions;
 
-namespace SkyCD.Plugin.Ai.Acp;
+namespace SkyCD.Plugin.Ai.Acp.Exceptions;
 
 /// <summary>
 /// Maps the agent's fixed failure messages to the shared machine-readable reason so the
