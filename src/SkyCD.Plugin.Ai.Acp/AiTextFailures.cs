@@ -1,6 +1,7 @@
 using System;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
+using SkyCD.SDK.Capabilities.ArtificialIntelligence.Exceptions;
 
 namespace SkyCD.Plugin.Ai.Acp;
 
