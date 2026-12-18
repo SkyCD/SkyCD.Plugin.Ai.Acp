@@ -66,6 +66,13 @@ The plugin adds one Options page, **ACP agents**, under **Artificial Intelligenc
 There are no extra fields to fill in: language, prompts and limits stay with the SkyCD features that
 ask the agent for text.
 
+## License
+
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [SharpCompress](third-party-licenses/SharpCompress) (MIT)
+- [ShihaoShen.Acp](third-party-licenses/ShihaoShen.Acp) (MIT)
+
 ## Contributing
 
 - Report bugs and request features through [GitHub Issues](https://github.com/SkyCD/SkyCD.Plugin.Ai.Acp/issues).
@@ -74,6 +81,3 @@ ask the agent for text.
   under `.host/SkyCD` (or point the MSBuild property `SkyCDHostRoot` at that checkout);
   restore requires access to the SkyCD GitHub Packages feed.
 - Build and test: `dotnet build SkyCD.Plugin.Ai.Acp.slnx -c Release` and `dotnet test SkyCD.Plugin.Ai.Acp.slnx -c Release --no-build`.
-
-Licenses and copyright notices of the bundled third-party components are
-shipped with the plugin in `THIRD-PARTY-NOTICE.txt`.

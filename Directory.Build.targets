@@ -8,7 +8,7 @@
     </ItemGroup>
     <Target Name="PackPluginRuntimeFiles">
         <ItemGroup>
-            <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json;$(TargetDir)*NOTICE.txt"
+            <TfmSpecificPackageFile Include="$(TargetDir)$(AssemblyName).deps.json"
                                     PackagePath="lib/$(TargetFramework)/" />
             <!-- SkyCD supplies the SDK and Avalonia control types used in configuration pages. -->
             <TfmSpecificPackageFile Include="$(TargetDir)CommunityToolkit.Mvvm.dll;$(TargetDir)SharpCompress.dll;$(TargetDir)Agentic.ACPLibrary.dll"
