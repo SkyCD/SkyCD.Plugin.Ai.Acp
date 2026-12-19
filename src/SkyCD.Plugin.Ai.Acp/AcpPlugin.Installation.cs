@@ -1,3 +1,4 @@
+using SkyCD.Runtime.Environments.Providers.NodeJs;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -268,7 +269,7 @@ public sealed partial class AcpPlugin
         {
             var minimum = new Version(22, 0);
             if (runtimes is null) throw new RequiredRuntimeUnavailableException("Node.js", minimum);
-            var node = await runtimes.ResolveRuntimePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
+            var node = await runtimes.ResolveRuntimePathAsync(typeof(NodeJsRuntimeProvider), minimum, cancellationToken)
                 ?? throw new RequiredRuntimeUnavailableException("Node.js", minimum);
             var script = await NpmAgentInstaller.InstallAsync(agent.NpmPackage, directory, runtimes, node, cancellationToken);
             return new ManagedLaunch(name, script, true, agent.NpmArguments) { NodePath = node };

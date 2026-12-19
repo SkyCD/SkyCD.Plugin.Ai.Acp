@@ -1,3 +1,5 @@
+using SkyCD.Runtime.Environments.Providers.NodeJs;
+using IRuntimeManager = SkyCD.Runtime.Environments.Management.IRuntimeManager;
 using System;
 using System.IO;
 using System.Linq;
@@ -27,7 +29,7 @@ internal static class NpmAgentInstaller
         var package = packageSpec ?? string.Empty;
         var match = PackageSpec.Match(package);
         if (!match.Success) throw new UnsupportedAgentInstallerException();
-        await InstallerProcess.RunAsync(runtimes, RuntimeKind.NodeJs, nodePath, directory,
+        await InstallerProcess.RunAsync(runtimes, typeof(NodeJsRuntimeProvider), nodePath, directory,
             ["install", "--prefix", directory, "--no-audit", "--no-fund", "--", package], null, cancellationToken);
         var packageName = match.Groups["name"].Value;
         var root = Path.GetFullPath(Path.Combine(directory, "node_modules", packageName));
