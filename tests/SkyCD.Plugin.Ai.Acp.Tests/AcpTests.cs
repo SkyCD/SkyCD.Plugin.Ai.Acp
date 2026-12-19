@@ -1,3 +1,6 @@
+using SkyCD.Runtime.Environments.Models;
+using SkyCD.Runtime.Environments.Providers.Python;
+using SkyCD.Runtime.Environments.Management;
 using System;
 using System.Collections.Generic;
 using System.Formats.Tar;
@@ -104,27 +107,23 @@ public sealed class AcpTests
     {
         public bool WasRun { get; private set; }
 
-        public Task<string?> ResolveRuntimePathAsync(RuntimeKind kind, Version? minimumVersion = null,
+        public Task<string?> ResolveRuntimePathAsync(Type providerType, Version? minimumVersion = null,
             CancellationToken cancellationToken = default)
         {
-            Assert.Equal(RuntimeKind.Python, kind);
+            Assert.Equal(typeof(PythonRuntimeProvider), providerType);
             Assert.Equal(new Version(3, 10), minimumVersion);
             return Task.FromResult<string?>(python);
         }
 
-        public Task<int?> RunRuntimeAsync(RuntimeKind kind, string runtimePath, IReadOnlyList<string> arguments,
+        public Task<int?> RunRuntimeAsync(Type providerType, string runtimePath, IReadOnlyList<string> arguments,
             string workingDirectory, IReadOnlyDictionary<string, string?>? environment = null,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<IRuntimeServiceHandle?> StartRuntimeServiceAsync(RuntimeKind kind, string runtimePath,
-            IReadOnlyList<string> arguments, string workingDirectory, IReadOnlyDictionary<string, string?>? environment = null,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<int?> RunManagerAsync(RuntimeKind kind, string runtimePath, IReadOnlyList<string> arguments,
+        public Task<int?> RunManagerAsync(Type providerType, string runtimePath, IReadOnlyList<string> arguments,
             string workingDirectory, IReadOnlyDictionary<string, string?>? environment = null,
             CancellationToken cancellationToken = default)
         {
-            Assert.Equal(RuntimeKind.Python, kind);
+            Assert.Equal(typeof(PythonRuntimeProvider), providerType);
             Assert.Equal(python, runtimePath);
             Assert.Equal(["tool", "install", "--", "test-agent==1.0.0"], arguments);
             Assert.NotNull(environment);
@@ -135,13 +134,16 @@ public sealed class AcpTests
             return Task.FromResult<int?>(7);
         }
 
-        public Task<string?> ResolveManagerPathAsync(RuntimeKind kind, string runtimePath,
+        public Task<string?> ResolveManagerPathAsync(Type providerType, string runtimePath,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<IReadOnlyList<string>?> ResolveManagerArgsAsync(RuntimeKind kind, string runtimePath,
+        public Task<IReadOnlyList<string>?> ResolveManagerArgsAsync(Type providerType, string runtimePath,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<RuntimeManagerLaunch?> ResolveManagerLaunchAsync(RuntimeKind kind, string runtimePath,
+        public Task<RuntimeLaunch?> ResolveManagerLaunchAsync(Type providerType, string runtimePath,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<RuntimeLaunch?> ResolveRuntimeLaunchAsync(Type providerType, string runtimePath,
             CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 
@@ -169,7 +171,7 @@ public sealed class AcpTests
         @params = new
         {
             sessionId = "s",
-            update = new { sessionUpdate = "tool_call", toolCallId = "read-1", kind = "read", locations = new[] { new { path } } }
+            update = new { sessionUpdate = "tool_call", toolCallId = "read-1", providerType = "read", locations = new[] { new { path } } }
         }
     });
 

@@ -1,3 +1,5 @@
+using SkyCD.Runtime.Environments.Providers.Python;
+using SkyCD.Runtime.Environments.Management;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -24,7 +26,7 @@ internal sealed class UvAgentInstaller(IRuntimeManager? runtimes)
         if (!match.Success) throw new UnsupportedAgentInstallerException();
         var minimum = new Version(3, 10);
         if (runtimes is null) throw new RequiredRuntimeUnavailableException("Python", minimum);
-        var python = await runtimes.ResolveRuntimePathAsync(RuntimeKind.Python, minimum, cancellationToken)
+        var python = await runtimes.ResolveRuntimePathAsync(typeof(PythonRuntimeProvider), minimum, cancellationToken)
             ?? throw new RequiredRuntimeUnavailableException("Python", minimum);
         var package = match.Groups["name"].Value;
         var scripts = Path.Combine(directory, "bin");
@@ -35,7 +37,7 @@ internal sealed class UvAgentInstaller(IRuntimeManager? runtimes)
         };
         var version = match.Groups["version"];
         var requirement = version.Success ? $"{package}=={version.Value}" : package;
-        await InstallerProcess.RunAsync(runtimes, RuntimeKind.Python, python, directory,
+        await InstallerProcess.RunAsync(runtimes, typeof(PythonRuntimeProvider), python, directory,
             ["tool", "install", "--", requirement], environment, cancellationToken);
         var executable = ExecutableSearch.FindExecutable(package, [scripts]);
         if (executable is null && Directory.Exists(scripts))

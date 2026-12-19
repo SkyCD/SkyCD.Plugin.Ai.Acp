@@ -1,3 +1,5 @@
+using SkyCD.Runtime.Environments.Providers.NodeJs;
+using SkyCD.Runtime.Environments.Management;
 using SkyCD.SDK.Services;
 using System;
 using System.Collections.Generic;
@@ -161,7 +163,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
             return options;
 
         var minimum = new Version(22, 0);
-        var node = await runtimes.ResolveRuntimePathAsync(RuntimeKind.NodeJs, minimum, cancellationToken)
+        var node = await runtimes.ResolveRuntimePathAsync(typeof(NodeJsRuntimeProvider), minimum, cancellationToken)
             ?? throw new RequiredRuntimeUnavailableException("Node.js", minimum);
         return options with { Executable = node };
     }
