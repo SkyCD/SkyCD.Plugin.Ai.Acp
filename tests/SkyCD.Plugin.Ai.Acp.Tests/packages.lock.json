@@ -536,6 +536,11 @@
         "resolved": "6.21.0",
         "contentHash": "kSmfXXndfpWSGTISvsAp9qP0Y8Fm0v2+UiL97Gi4L6R+NOLbKFfQVMGH/aXkVe34RAD8fN7WsYePppDT93BtWg=="
       },
+      "SkyCD.Runtime.Environments": {
+        "type": "Transitive",
+        "resolved": "0.1.0-alpha.1",
+        "contentHash": "F1LbFGQBIBX9BtVb4It0XDVkYNdNXZpS4BBvphngKPBFhfI2994VbStpZL03OeCXLAWdTSSU5/YWkfxeTJ+mPQ=="
+      },
       "SkyCD.Runtime.PluginMarketplace": {
         "type": "Transitive",
         "resolved": "0.1.0-alpha.2",
@@ -850,6 +855,7 @@
           "SkyCD.Documents": "[1.0.0, )",
           "SkyCD.IO.FileSystem": "[1.3.0, 1.3.0]",
           "SkyCD.Plugin.Host": "[1.0.0, )",
+          "SkyCD.Runtime.Environments": "[0.1.0-alpha.1, 0.1.0-alpha.1]",
           "SkyCD.Runtime.PluginMarketplace": "[0.1.0-alpha.2, 0.1.0-alpha.2]",
           "SkyCD.SDK": "[3.0.0-alpha.95, 3.0.0-alpha.95]",
           "System.Reflection.MetadataLoadContext": "[10.0.15, )",
