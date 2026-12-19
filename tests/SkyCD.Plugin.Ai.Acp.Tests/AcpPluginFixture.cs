@@ -1,4 +1,4 @@
-using IRuntimeManager = SkyCD.Runtime.Environments.Management.IRuntimeManager;
+using SkyCD.Runtime.Environments.Management;
 using SkyCD.SDK.Services;
 using System;
 using System.Net.Http;

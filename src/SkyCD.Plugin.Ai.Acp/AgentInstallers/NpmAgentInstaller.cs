@@ -1,5 +1,5 @@
 using SkyCD.Runtime.Environments.Providers.NodeJs;
-using IRuntimeManager = SkyCD.Runtime.Environments.Management.IRuntimeManager;
+using SkyCD.Runtime.Environments.Management;
 using System;
 using System.IO;
 using System.Linq;
