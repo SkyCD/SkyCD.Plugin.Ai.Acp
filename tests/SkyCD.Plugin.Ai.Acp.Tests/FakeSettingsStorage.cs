@@ -3,7 +3,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using SkyCD.SDK.Capabilities.Storage;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Models;
+using SkyCD.Plugin.Ai.Acp.Models;
+using System.Collections;
+using System.Linq.Expressions;
 
 namespace SkyCD.Plugin.Ai.Acp.Tests;
 
@@ -14,40 +18,42 @@ internal sealed class FakeSettingsStorage : IPluginDatabaseService
 
     public FakeCollection RegistryCache { get; } = new("acp-registry-cache");
 
-    public IPluginCollection OpenCollection(string name)
+    public IPluginCollection<TRecord, TId> GetCollection<TRecord, TId>(string name) where TRecord : class, IModel<TId> where TId : notnull
     {
         OpenedCollections.Add(name);
-        return name == RegistryCache.Name ? RegistryCache : Collection;
+        return (IPluginCollection<TRecord, TId>)(object)(name == RegistryCache.Name ? RegistryCache : Collection);
     }
 
-    public IPluginTemporaryCollection CreateTemporaryCollection(string name) =>
+    public IPluginSettingsCollection<TSettings, TId> GetSettingsCollection<TSettings, TId>() where TSettings : class, IModel<TId>, new() where TId : notnull => throw new NotSupportedException();
+
+    public IPluginTemporaryCollection<TRecord, TId> CreateTemporaryCollection<TRecord, TId>(string name) where TRecord : class, IModel<TId> where TId : notnull =>
         throw new NotSupportedException("The description settings live in a durable collection.");
 }
 
-internal sealed class FakeCollection(string name) : IPluginCollection
+internal sealed class FakeCollection(string name) : IPluginCollection<AcpStoredRecord, string>
 {
-    private readonly Dictionary<string, PluginDocumentRecord> records = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, AcpStoredRecord> records = new(StringComparer.Ordinal);
     private readonly object gate = new();
     private int activeUpserts;
     private int maxConcurrentUpserts;
 
     public string Name { get; } = name;
-    public Func<string, PluginDocumentRecord?>? OnGet { get; set; }
+    public Func<string, AcpStoredRecord?>? OnGet { get; set; }
     public Action? OnUpsert { get; set; }
     public int MaxConcurrentUpserts => Volatile.Read(ref maxConcurrentUpserts);
 
-    public PluginDocumentRecord? Get(string id)
+    public AcpStoredRecord? FindById(string id)
     {
         if (OnGet is not null) return OnGet(id);
         lock (gate) return records.TryGetValue(id, out var record) ? record : null;
     }
 
-    public IReadOnlyList<PluginDocumentRecord> GetAll()
+    public IReadOnlyList<AcpStoredRecord> GetAll()
     {
         lock (gate) return records.Values.ToArray();
     }
 
-    public void Upsert(string id, IReadOnlyDictionary<string, object?> fields)
+    private void Upsert(string id, AcpStoredRecord value)
     {
         var active = Interlocked.Increment(ref activeUpserts);
         int observed;
@@ -59,7 +65,7 @@ internal sealed class FakeCollection(string name) : IPluginCollection
         try
         {
             OnUpsert?.Invoke();
-            lock (gate) records[id] = new PluginDocumentRecord(id, fields);
+            lock (gate) records[id] = value;
         }
         finally
         {
@@ -67,8 +73,21 @@ internal sealed class FakeCollection(string name) : IPluginCollection
         }
     }
 
-    public void Delete(string id)
+    private void Delete(string id)
     {
         lock (gate) records.Remove(id);
     }
+    public event EventHandler<AcpStoredRecord>? Changed { add { } remove { } }
+    public AcpStoredRecord? this[string id] { get => FindById(id); set { if (value is null) Delete(id); else Upsert(id, value); } }
+    private IQueryable<AcpStoredRecord> Query => GetAll().AsQueryable();
+    public Type ElementType => Query.ElementType;
+    public Expression Expression => Query.Expression;
+    public IQueryProvider Provider => Query.Provider;
+    public bool IsReadOnly => false;
+    public void Add(AcpStoredRecord item) => Upsert(item.Id, item);
+    public bool Contains(AcpStoredRecord item) => Equals(FindById(item.Id), item);
+    public bool Remove(AcpStoredRecord item) { if (!Contains(item)) return false; Delete(item.Id); return true; }
+    public void Clear() { lock (gate) records.Clear(); }
+    public IEnumerator<AcpStoredRecord> GetEnumerator() => Query.GetEnumerator();
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using SkyCD.Plugin.Ai.Acp.Views;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.UI.Localization;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Ai.Acp;
 
@@ -64,37 +65,39 @@ public sealed partial class AcpPlugin
         return string.IsNullOrWhiteSpace(text) || text == key ? fallback : text;
     }
 
-    /// <inheritdoc />
-    public IReadOnlyList<PluginConfigurationDescriptor> Configurations =>
-        [new(AgentsConfigurationId, LocalizationService.Current.Get(HostTextKeys.AcpAgents),
-            Group: LocalizationService.Current.Get(HostTextKeys.AiGroup), Order: -20)];
+    public IReadOnlyDictionary<string, IPluginConfigurationPage> ConfigurationPages { get; }
 
-    /// <inheritdoc />
-    public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
-        CancellationToken cancellationToken = default)
+    private sealed class OptionsPage(AcpPlugin plugin, IUserInterfaceService? userInterface) : IPluginConfigurationPage
     {
-        ArgumentNullException.ThrowIfNull(request);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!request.ConfigurationId.Equals(AgentsConfigurationId, StringComparison.OrdinalIgnoreCase))
+        public string Title => LocalizationService.Current.Get(HostTextKeys.AcpAgents);
+        public string Group => LocalizationService.Current.Get(HostTextKeys.AiGroup);
+        public int Order => -20;
+        public Task OpenAsync(CancellationToken cancellationToken = default) =>
+            userInterface?.AvailableConfigurationPages.TryGetValue($"plugin:skycd.ai-description/{AgentsConfigurationId}", out var page) == true
+                ? page.OpenAsync(cancellationToken) : Task.CompletedTask;
+        public Task<IPluginConfigurationPageInstance> CreatePageAsync(CancellationToken cancellationToken = default)
         {
-            var error = $"Unsupported configuration '{request.ConfigurationId}'.";
-            return Task.FromResult(new PluginConfigurationPage(
-                () => new TextBlock
-                {
-                    Text = error,
-                    TextWrapping = Avalonia.Media.TextWrapping.Wrap
-                },
-                _ => Task.FromResult(new PluginConfigurationResult { Success = false, Error = error })));
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult<IPluginConfigurationPageInstance>(new Instance(new AcpAgentsPageViewModel(plugin)));
         }
+    }
 
-        var viewModel = new AcpAgentsPageViewModel(this, request.CurrentSettings);
-        return Task.FromResult(new PluginConfigurationPage(
-            () => new AcpAgentsView(viewModel),
-            token =>
-            {
-                token.ThrowIfCancellationRequested();
-                return Task.FromResult(viewModel.Accept());
-            },
-            () => viewModel.Dispose()));
+    private sealed class Instance(AcpAgentsPageViewModel viewModel) : IPluginConfigurationPageInstance
+    {
+        private AcpAgentsView? view;
+        public object Content => view ??= new AcpAgentsView(viewModel);
+        public bool IsChanged => viewModel.IsChanged;
+        public Task<bool> ValidateAsync(CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(viewModel.Validate());
+        }
+        public Task CommitAsync(CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            viewModel.Commit();
+            return Task.CompletedTask;
+        }
+        public void Dispose() => viewModel.Dispose();
     }
 }

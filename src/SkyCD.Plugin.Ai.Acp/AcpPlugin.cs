@@ -15,7 +15,6 @@ using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.SDK.Capabilities.Logging;
 using SkyCD.SDK.Capabilities.Networking;
-using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.Plugin.Ai.Acp.AgentInstallers;
@@ -44,23 +43,23 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
     private readonly ITranslationService? translations;
 
     public AcpPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient,
-        IRuntimeManager runtimes, ITranslationService? translations = null) : this(
+        IRuntimeManager runtimes, ITranslationService? translations = null, IUserInterfaceService? userInterface = null) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD"),
-        httpClient, settingsStorage, logger, translations, runtimes ?? throw new ArgumentNullException(nameof(runtimes)))
+        httpClient, settingsStorage, logger, translations, runtimes ?? throw new ArgumentNullException(nameof(runtimes)), userInterface: userInterface)
     {
     }
 
     internal AcpPlugin(string dataDirectory,
         IHttpClient httpClient,
         IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationService? translations = null,
-        IRuntimeManager? runtimes = null, bool discoverVariants = true)
+        IRuntimeManager? runtimes = null, bool discoverVariants = true, IUserInterfaceService? userInterface = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDirectory);
         ArgumentNullException.ThrowIfNull(httpClient);
         ArgumentNullException.ThrowIfNull(settingsStorage);
 
         this.dataDirectory = Path.GetFullPath(dataDirectory);
-        settingsStore = new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection(SettingsCollectionName));
+        settingsStore = new AppStorageDescriptionSettingsStore(settingsStorage.GetCollection<AcpStoredRecord, string>(SettingsCollectionName));
         registrySource = new AcpRegistrySource(httpClient, settingsStorage, this.dataDirectory);
         this.httpClient = httpClient;
         this.runtimes = runtimes;
@@ -70,6 +69,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
         if (discoverVariants && ReadConfiguredOptions() is { } configured)
             QueueVariantDiscovery(configured);
         this.translations = translations;
+        ConfigurationPages = new Dictionary<string, IPluginConfigurationPage> { [AgentsConfigurationId] = new OptionsPage(this, userInterface) };
     }
 
     internal string DescribeFailure(Exception exception)

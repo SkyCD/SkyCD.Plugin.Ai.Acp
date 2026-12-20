@@ -37,7 +37,8 @@ public sealed class AcpCapabilityTests
             parameter => Assert.Equal(typeof(SkyCD.SDK.Capabilities.Logging.ILogger), parameter.ParameterType),
             parameter => Assert.Equal(typeof(IHttpClient), parameter.ParameterType),
             parameter => Assert.Equal(typeof(SkyCD.Runtime.Environments.Management.IRuntimeManager), parameter.ParameterType),
-            parameter => Assert.Equal(typeof(ITranslationService), parameter.ParameterType));
+            parameter => Assert.Equal(typeof(ITranslationService), parameter.ParameterType),
+            parameter => Assert.Equal(typeof(IUserInterfaceService), parameter.ParameterType));
     }
 
     [Fact]
@@ -148,8 +149,8 @@ public sealed class AcpCapabilityTests
     [Fact]
     public void ConfigurationPageJoinsTheArtificialIntelligenceGroup()
     {
-        var descriptor = Assert.Single(AcpPluginFixture.Create(".").Configurations);
+        var descriptor = Assert.Single(AcpPluginFixture.Create(".").ConfigurationPages);
 
-        Assert.Equal(LocalizationService.Current.Get(HostTextKeys.AiGroup), descriptor.Group);
+        Assert.Equal(LocalizationService.Current.Get(HostTextKeys.AiGroup), descriptor.Value.Group);
     }
 }

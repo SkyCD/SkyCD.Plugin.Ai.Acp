@@ -6,7 +6,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.SDK.Capabilities.Networking;
-using SkyCD.SDK.Capabilities.Storage;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.Plugin.Ai.Acp.Sources;
 
@@ -24,7 +23,7 @@ internal static class AcpPluginFixture
         settingsStorage ??= new FakeSettingsStorage();
         if (options is not null)
         {
-            new AppStorageDescriptionSettingsStore(settingsStorage.OpenCollection("acp-description-settings")).Save(options);
+            new AppStorageDescriptionSettingsStore(settingsStorage.GetCollection<AcpStoredRecord, string>("acp-description-settings")).Save(options);
         }
 
         return new AcpPlugin(dataDirectory, httpClient ?? DefaultHttpClient, settingsStorage, runtimes: runtimes, discoverVariants: discoverVariants);

@@ -27,17 +27,15 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
     private readonly Action<string> uninstallAgent;
     private readonly Action<AcpAgentChoice, bool> saveAgentSettings;
     private readonly Func<Exception, string> describeFailure;
-    private readonly IReadOnlyDictionary<string, string?> currentSettings;
     private readonly CancellationTokenSource lifetime = new();
     private readonly AcpPlugin? plugin;
     private AcpAgentSettings? initialSettings;
     private bool explicitlySelectedAcpAgent;
     private bool started;
 
-    public AcpAgentsPageViewModel(AcpPlugin plugin,
-        IReadOnlyDictionary<string, string?> currentSettings)
+    public AcpAgentsPageViewModel(AcpPlugin plugin)
         : this(plugin.GetAgentSettings, plugin.RefreshRegistryAsync, plugin.InstallAgentAsync,
-            plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings, currentSettings, plugin.DescribeFailure, plugin)
+            plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings, plugin.DescribeFailure, plugin)
     {
     }
 
@@ -47,7 +45,6 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         Func<string, CancellationToken, Task<AcpAgentChoice>> updateAgent,
         Action<string> uninstallAgent,
         Action<AcpAgentChoice, bool> saveAgentSettings,
-        IReadOnlyDictionary<string, string?> currentSettings,
         Func<Exception, string>? describeFailure = null, AcpPlugin? plugin = null)
     {
         this.plugin = plugin;
@@ -57,7 +54,6 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         this.updateAgent = updateAgent ?? throw new ArgumentNullException(nameof(updateAgent));
         this.uninstallAgent = uninstallAgent ?? throw new ArgumentNullException(nameof(uninstallAgent));
         this.saveAgentSettings = saveAgentSettings ?? throw new ArgumentNullException(nameof(saveAgentSettings));
-        this.currentSettings = currentSettings ?? new Dictionary<string, string?>();
         this.describeFailure = describeFailure ?? (static exception => exception.Message);
     }
 
@@ -117,37 +113,40 @@ public sealed partial class AcpAgentsPageViewModel : ObservableObject, IDisposab
         }
     }
 
-    /// <summary>Persists an explicitly chosen agent; a change of selection enables generation.</summary>
-    public PluginConfigurationResult Accept()
+    public bool IsChanged => initialSettings is { } initial && SelectedAcpAgent is { } selected &&
+        (explicitlySelectedAcpAgent || !Equals(initial.SelectedAgent, selected));
+
+    public bool Validate()
     {
         if (IsAcpLoading && AcpOperationLabel is not null)
         {
-            return new PluginConfigurationResult { Success = false, Error = AcpLoadingLabel };
+            AcpAlertMessage = AcpLoadingLabel;
+            return false;
         }
-
         AcpAlertMessage = null;
-        if (initialSettings is not { } initial || SelectedAcpAgent is not { } selected ||
-            (!explicitlySelectedAcpAgent && Equals(initial.SelectedAgent, selected)))
-        {
-            return new PluginConfigurationResult { Success = true, Settings = currentSettings };
-        }
-
-        if (!selected.IsInstalled)
+        if (IsChanged && SelectedAcpAgent is { IsInstalled: false })
         {
             AcpAlertMessage = LocalizationService.Current.Get(HostTextKeys.ChooseInstalledAcpAgent);
-            return new PluginConfigurationResult { Success = false, Error = AcpAlertMessage };
+            return false;
         }
+        return true;
+    }
 
+    public void Commit()
+    {
+        if (!IsChanged || SelectedAcpAgent is not { } selected) return;
         try
         {
             saveAgentSettings(selected, explicitlySelectedAcpAgent);
-            return new PluginConfigurationResult { Success = true, Settings = currentSettings };
+            initialSettings = readSettings();
+            explicitlySelectedAcpAgent = false;
+            AcpAlertMessage = null;
         }
         catch (Exception exception) when (exception is InvalidOperationException or IOException
                                                or UnauthorizedAccessException or JsonException)
         {
             AcpAlertMessage = LocalizationService.Current.Format(HostTextKeys.AcpSettingsSaveError, describeFailure(exception));
-            return new PluginConfigurationResult { Success = false, Error = AcpAlertMessage };
+            throw;
         }
     }
 

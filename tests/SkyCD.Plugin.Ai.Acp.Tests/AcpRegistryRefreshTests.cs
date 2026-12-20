@@ -1,3 +1,4 @@
+using SkyCD.Plugin.Ai.Acp.Models;
 using System;
 using System.IO;
 using System.Net;
@@ -38,8 +39,8 @@ public sealed class AcpRegistryRefreshTests : IDisposable
 
             await plugin.RefreshRegistryAsync(CancellationToken.None);
 
-            Assert.Single(pluginStorage.OpenCollection(AcpRegistrySource.CollectionName).GetAll());
-            Assert.Empty(pluginStorage.OpenCollection("acp-description-settings").GetAll());
+            Assert.Single(pluginStorage.GetCollection<AcpStoredRecord, string>(AcpRegistrySource.CollectionName));
+            Assert.Empty(pluginStorage.GetCollection<AcpStoredRecord, string>("acp-description-settings"));
         }
 
         var configurationDirectory = DataDirectory();
