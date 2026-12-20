@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Couchbase.Lite;
 using SkyCD.Core.Storage;
-using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Services;
 using SkyCD.Plugin.Ai.Acp;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Sources;
@@ -142,12 +142,12 @@ public sealed class AcpRegistryRefreshTests : IDisposable
 
     private AcpPlugin RefreshPlugin(string registryJson) => CreatePlugin(new RegistryHandler(registryJson));
 
-    private AcpPlugin CreatePlugin(IHttpClient httpClient) =>
+    private AcpPlugin CreatePlugin(IHttpClientService httpClient) =>
         AcpPluginFixture.Create(DataDirectory(), httpClient, storage);
 
     private string DataDirectory() => Path.Combine(workspace.Root, "config");
 
-    private sealed class RegistryHandler(string payload) : IHttpClient
+    private sealed class RegistryHandler(string payload) : IHttpClientService
     {
         public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
             TimeSpan minimumRequestInterval = default)
@@ -170,14 +170,14 @@ public sealed class AcpRegistryRefreshTests : IDisposable
         }
     }
 
-    private sealed class StatusHandler(HttpStatusCode status) : IHttpClient
+    private sealed class StatusHandler(HttpStatusCode status) : IHttpClientService
     {
         public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
             TimeSpan minimumRequestInterval = default) =>
             Task.FromResult(new HttpResponseMessage(status));
     }
 
-    private sealed class FailingReadHandler : IHttpClient
+    private sealed class FailingReadHandler : IHttpClientService
     {
         public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
             TimeSpan minimumRequestInterval = default) =>

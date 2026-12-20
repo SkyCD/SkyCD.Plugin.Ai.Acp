@@ -9,7 +9,6 @@ using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.SDK.Localization;
 using SkyCD.TestSupport;
 using SkyCD.SDK.Capabilities.Menu;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.UI.Localization;
 using Xunit;
 
@@ -35,7 +34,7 @@ public sealed class AcpCapabilityTests
         Assert.Collection(constructor.GetParameters(),
             parameter => Assert.Equal(typeof(SkyCD.SDK.Services.IPluginDatabaseService), parameter.ParameterType),
             parameter => Assert.Equal(typeof(SkyCD.SDK.Capabilities.Logging.ILogger), parameter.ParameterType),
-            parameter => Assert.Equal(typeof(IHttpClient), parameter.ParameterType),
+            parameter => Assert.Equal(typeof(IHttpClientService), parameter.ParameterType),
             parameter => Assert.Equal(typeof(SkyCD.Runtime.Environments.Management.IRuntimeManager), parameter.ParameterType),
             parameter => Assert.Equal(typeof(ITranslationService), parameter.ParameterType),
             parameter => Assert.Equal(typeof(IUserInterfaceService), parameter.ParameterType));

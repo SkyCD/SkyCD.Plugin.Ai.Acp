@@ -6,7 +6,6 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Collections;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.SDK.Services;
@@ -14,7 +13,7 @@ using SkyCD.SDK.Services;
 namespace SkyCD.Plugin.Ai.Acp.Sources;
 
 internal sealed class AcpRegistrySource(
-    IHttpClient httpClient, IPluginDatabaseService storage, string dataDirectory)
+    IHttpClientService httpClient, IPluginDatabaseService storage, string dataDirectory)
 {
     internal const string CollectionName = "acp-registry-cache";
     private const string DocumentId = "registry";

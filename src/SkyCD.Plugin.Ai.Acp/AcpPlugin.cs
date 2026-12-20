@@ -14,7 +14,6 @@ using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.SDK.Capabilities.Logging;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.Plugin.Ai.Acp.AgentInstallers;
@@ -30,7 +29,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
     public static readonly string PluginVersion = typeof(AcpPlugin).Assembly
         .GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+', 2)[0];
     private readonly string dataDirectory;
-    private readonly IHttpClient httpClient;
+    private readonly IHttpClientService httpClient;
     private readonly UvAgentInstaller uvAgentInstaller;
     private readonly IRuntimeManager? runtimes;
     private readonly object settingsLock = new();
@@ -42,7 +41,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
 
     private readonly ITranslationService? translations;
 
-    public AcpPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClient httpClient,
+    public AcpPlugin(IPluginDatabaseService settingsStorage, ILogger logger, IHttpClientService httpClient,
         IRuntimeManager runtimes, ITranslationService? translations = null, IUserInterfaceService? userInterface = null) : this(
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SkyCD"),
         httpClient, settingsStorage, logger, translations, runtimes ?? throw new ArgumentNullException(nameof(runtimes)), userInterface: userInterface)
@@ -50,7 +49,7 @@ public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifac
     }
 
     internal AcpPlugin(string dataDirectory,
-        IHttpClient httpClient,
+        IHttpClientService httpClient,
         IPluginDatabaseService settingsStorage, ILogger? logger = null, ITranslationService? translations = null,
         IRuntimeManager? runtimes = null, bool discoverVariants = true, IUserInterfaceService? userInterface = null)
     {

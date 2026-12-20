@@ -5,7 +5,6 @@ using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.Plugin.Ai.Acp.Sources;
 
@@ -13,10 +12,10 @@ namespace SkyCD.Plugin.Ai.Acp.Tests;
 
 internal static class AcpPluginFixture
 {
-    internal static IHttpClient DefaultHttpClient { get; } = new UnexpectedHttpClient();
+    internal static IHttpClientService DefaultHttpClient { get; } = new UnexpectedHttpClient();
 
     internal static AcpPlugin Create(string dataDirectory,
-        IHttpClient? httpClient = null,
+        IHttpClientService? httpClient = null,
         IPluginDatabaseService? settingsStorage = null, IRuntimeManager? runtimes = null,
         DescriptionAgentOptions? options = null, bool discoverVariants = false)
     {
@@ -29,7 +28,7 @@ internal static class AcpPluginFixture
         return new AcpPlugin(dataDirectory, httpClient ?? DefaultHttpClient, settingsStorage, runtimes: runtimes, discoverVariants: discoverVariants);
     }
 
-    private sealed class UnexpectedHttpClient : IHttpClient
+    private sealed class UnexpectedHttpClient : IHttpClientService
     {
         public Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken,
             TimeSpan minimumRequestInterval = default) =>
