@@ -57,8 +57,7 @@ public sealed class AcpTests
     private static async Task<AcpAgentsPageViewModel> OpenAgentsPageAsync(AcpPlugin plugin)
     {
         var page = new AcpAgentsPageViewModel(plugin.GetAgentSettings, _ => Task.CompletedTask,
-            plugin.InstallAgentAsync, plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings,
-            new Dictionary<string, string?>());
+            plugin.InstallAgentAsync, plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings);
         await page.InitializeAsync();
         return page;
     }
@@ -301,8 +300,7 @@ public sealed class AcpTests
         var agent = new AcpAgentChoice("Fake", executable, ["login-flow", authFile]);
         var plugin = AcpPluginFixture.Create(workspace.Root);
         using var page = new AcpAgentsPageViewModel(plugin.GetAgentSettings, _ => Task.CompletedTask,
-            plugin.InstallAgentAsync, plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings,
-            new Dictionary<string, string?>(), plugin: plugin);
+            plugin.InstallAgentAsync, plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings, plugin: plugin);
         await page.InitializeAsync();
         var key = AcpAgentsPageViewModel.AgentLoginKey(agent);
 
@@ -352,8 +350,7 @@ public sealed class AcpTests
         if (!OperatingSystem.IsLinux() || !plugin.CanOpenLoginTerminal(agent)) return;
 
         using var page = new AcpAgentsPageViewModel(plugin.GetAgentSettings, _ => Task.CompletedTask,
-            plugin.InstallAgentAsync, plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings,
-            new Dictionary<string, string?>(), plugin: plugin);
+            plugin.InstallAgentAsync, plugin.UpdateAgentAsync, plugin.UninstallAgent, plugin.SaveAgentSettings, plugin: plugin);
         await page.InitializeAsync();
 
         await page.LoginAsync(agent, offerLogout: false, _ => throw new InvalidOperationException(),
@@ -498,7 +495,8 @@ public sealed class AcpTests
         Assert.Equal(detected, page.AcpCardAgent);
         Assert.False(File.Exists(configurationPath));
 
-        Assert.True(page.Accept().Success);
+        Assert.True(page.Validate());
+        page.Commit();
 
         var saved = plugin.GetAgentSettings();
         Assert.Equal(executable, saved.SelectedAgent?.Executable);
@@ -545,7 +543,8 @@ public sealed class AcpTests
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(attached, UnixFileMode.UserRead | UnixFileMode.UserExecute);
         page.ChooseLocalAcpAgent(cachedAgent, attached);
         Assert.Equal(arguments, page.SelectedAcpAgent!.Arguments);
-        Assert.True(page.Accept().Success);
+        Assert.True(page.Validate());
+        page.Commit();
         Assert.Equal(arguments, plugin.GetAgentSettings().SelectedAgent!.Arguments);
         page.Dispose();
     }
@@ -712,7 +711,8 @@ public sealed class AcpTests
         Assert.Equal(installed, page.AcpCardAgent);
         Assert.Empty(page.AvailableAcpAgents);
         Assert.Equal(new[] { "--acp" }, installed.Arguments);
-        Assert.True(page.Accept().Success);
+        Assert.True(page.Validate());
+        page.Commit();
         Assert.Equal(installed.Executable, plugin.GetAgentSettings().SelectedAgent?.Executable);
         Assert.True((plugin.AvailableAIServiceProviders.Count > 0));
         Assert.True(installed.IsManaged);
@@ -769,8 +769,7 @@ public sealed class AcpTests
         if (existing) plugin.SaveAgentSettings(choice);
 
         string? ReadStoredSettings() =>
-            storage.Collection.Get(AppStorageDescriptionSettingsStore.DocumentId)?
-                .Fields[AppStorageDescriptionSettingsStore.JsonField] as string;
+            storage.Collection.FindById(AppStorageDescriptionSettingsStore.DocumentId)?.Json;
 
         var original = ReadStoredSettings();
         Assert.Equal(existing, original is not null);

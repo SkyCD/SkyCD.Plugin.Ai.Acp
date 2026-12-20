@@ -7,7 +7,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.SDK.Capabilities.Networking;
-using SkyCD.SDK.Capabilities.Storage;
+using SkyCD.SDK.Collections;
+using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Ai.Acp.Sources;
@@ -19,7 +20,7 @@ internal sealed class AcpRegistrySource(
     private const string DocumentId = "registry";
     private const string JsonField = "json";
 
-    private readonly IPluginCollection collection = storage.OpenCollection(CollectionName);
+    private readonly IPluginCollection<AcpStoredRecord, string> collection = storage.GetCollection<AcpStoredRecord, string>(CollectionName);
     private readonly string legacyPath = Path.Combine(dataDirectory, AcpAgentRegistry.FileName);
 
     public IReadOnlyList<AcpRegistryAgent> GetAgents() => Load().Agents;
@@ -65,10 +66,10 @@ internal sealed class AcpRegistrySource(
 
     private AcpAgentRegistry Load()
     {
-        PluginDocumentRecord? document;
+        AcpStoredRecord? document;
         try
         {
-            document = collection.Get(DocumentId);
+            document = collection.FindById(DocumentId);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -77,7 +78,7 @@ internal sealed class AcpRegistrySource(
 
         // Older versions cached the registry on disk. Keep it available offline until a refresh succeeds.
         if (document is null) return AcpAgentRegistry.Load(legacyPath);
-        if (!document.Fields.TryGetValue(JsonField, out var value) || value is not string json)
+        if (document.Json is not string json)
             throw new MalformedRegistryCacheException();
         if (Encoding.UTF8.GetByteCount(json) > AcpAgentRegistry.MaximumBytes)
             throw new RegistryCacheTooLargeException();
@@ -89,7 +90,7 @@ internal sealed class AcpRegistrySource(
         var json = Encoding.UTF8.GetString(content);
         try
         {
-            collection.Upsert(DocumentId, new Dictionary<string, object?> { [JsonField] = json });
+            collection[DocumentId] = new AcpStoredRecord { Id = DocumentId, Json = json };
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

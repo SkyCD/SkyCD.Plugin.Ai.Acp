@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
-using SkyCD.SDK.Capabilities.Storage;
+using SkyCD.SDK.Collections;
 
 namespace SkyCD.Plugin.Ai.Acp.Sources;
 
@@ -12,7 +12,7 @@ namespace SkyCD.Plugin.Ai.Acp.Sources;
 /// Durable ACP settings stored through the host-provided application scope, so they survive restarts,
 /// stay available while no catalog is open and never touch an application-data file or sidecar lock.
 /// </summary>
-internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection collection) : IDescriptionSettingsStore
+internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection<AcpStoredRecord, string> collection) : IDescriptionSettingsStore
 {
     private const int MaximumBytes = 65536;
 
@@ -30,9 +30,9 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
     {
         try
         {
-            var document = collection.Get(DocumentId);
+            var document = collection.FindById(DocumentId);
             if (document is null) return null;
-            if (!document.Fields.TryGetValue(JsonField, out var value) || value is not string json ||
+            if (document.Json is not string json ||
                 json.Length == 0)
                 throw new InvalidDescriptionConfigurationException();
             if (Encoding.UTF8.GetByteCount(json) > MaximumBytes)
@@ -72,11 +72,7 @@ internal sealed class AppStorageDescriptionSettingsStore(IPluginCollection colle
 
         try
         {
-            collection.Upsert(DocumentId, new Dictionary<string, object?>
-            {
-                [JsonField] = json,
-                [SchemaVersionField] = SchemaVersion
-            });
+            collection[DocumentId] = new AcpStoredRecord { Id = DocumentId, Json = json, SchemaVersion = SchemaVersion };
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
