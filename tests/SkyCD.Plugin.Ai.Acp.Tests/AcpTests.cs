@@ -16,7 +16,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using SharpCompress.Compressors.BZip2;
 using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.Networking;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.SDK.Capabilities.Menu;
 using SkyCD.SDK.Services;
@@ -795,7 +794,7 @@ public sealed class AcpTests
         Assert.False(File.Exists(configuration));
     }
 
-    private sealed class AgentArchiveHandler(Uri archiveUri, byte[] content) : IHttpClient
+    private sealed class AgentArchiveHandler(Uri archiveUri, byte[] content) : IHttpClientService
     {
         public Action? OnRequest { get; set; }
         public bool FailDownload { get; set; }

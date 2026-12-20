@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using SharpCompressException = SharpCompress.Common.SharpCompressException;
 using SharpCompress.Compressors.BZip2;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
-using SkyCD.SDK.Capabilities.Networking;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.Ai.Acp.Sources;
 
@@ -17,7 +17,7 @@ internal static class AgentExecutableArchive
 {
     private const long MaxAgentBytes = 1024L * 1024 * 1024;
 
-    internal static async Task<string> DownloadAsync(IHttpClient httpClient, Uri uri, string? checksum, string command,
+    internal static async Task<string> DownloadAsync(IHttpClientService httpClient, Uri uri, string? checksum, string command,
         string directory, CancellationToken cancellationToken)
     {
         var archive = Path.Combine(directory, ".download");
