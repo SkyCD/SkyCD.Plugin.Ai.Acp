@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using SharpCompressException = SharpCompress.Common.SharpCompressException;
 using SharpCompress.Compressors.BZip2;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Networking;
 
 namespace SkyCD.Plugin.Ai.Acp.Sources;
 

@@ -6,9 +6,9 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
-using SkyCD.SDK.Collections;
+using SkyCD.SDK.Database.PluginData;
 using SkyCD.Plugin.Ai.Acp.Models;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Networking;
 
 namespace SkyCD.Plugin.Ai.Acp.Sources;
 

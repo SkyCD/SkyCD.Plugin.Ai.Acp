@@ -7,7 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Couchbase.Lite;
 using SkyCD.Core.Storage;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Networking;
 using SkyCD.Plugin.Ai.Acp;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Sources;

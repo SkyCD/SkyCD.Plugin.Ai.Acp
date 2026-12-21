@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.ArtificialIntelligence;
+using SkyCD.SDK.ArtificialIntelligence.Models;
 using System.Security.Cryptography;
 using System.Text;
 using SkyCD.Plugin.Ai.Acp.Models;

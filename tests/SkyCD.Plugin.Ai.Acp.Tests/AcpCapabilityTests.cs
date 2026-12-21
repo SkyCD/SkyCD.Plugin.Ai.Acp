@@ -1,4 +1,7 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Database.PluginData;
+using SkyCD.SDK.Localization;
+using SkyCD.SDK.Networking;
+using SkyCD.SDK.UI;
 using SkyCD.Plugin.Ai.Acp.Models;
 using System;
 using System.Linq;
@@ -6,9 +9,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Globalization;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
-using SkyCD.SDK.Localization;
 using SkyCD.TestSupport;
-using SkyCD.SDK.Capabilities.Menu;
+using SkyCD.SDK.UI.Menu;
 using SkyCD.UI.Localization;
 using Xunit;
 
@@ -32,7 +34,7 @@ public sealed class AcpCapabilityTests
     {
         var constructor = Assert.Single(typeof(AcpPlugin).GetConstructors());
         Assert.Collection(constructor.GetParameters(),
-            parameter => Assert.Equal(typeof(SkyCD.SDK.Services.IPluginDatabaseService), parameter.ParameterType),
+            parameter => Assert.Equal(typeof(SkyCD.SDK.Database.PluginData.IPluginDatabaseService), parameter.ParameterType),
             parameter => Assert.Equal(typeof(Microsoft.Extensions.Logging.ILogger), parameter.ParameterType),
             parameter => Assert.Equal(typeof(IHttpClientService), parameter.ParameterType),
             parameter => Assert.Equal(typeof(SkyCD.Runtime.Environments.Management.IRuntimeManager), parameter.ParameterType),
@@ -102,7 +104,7 @@ public sealed class AcpCapabilityTests
 
     private sealed class RecordingRegistry : ITranslationService
     {
-        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Capabilities.AutoTranslation.ConfiguredAutomaticTranslator>
+        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Localization.AutomaticTranslation.ConfiguredAutomaticTranslator>
             ConfiguredAutomaticTranslators => [];
 
         public System.Threading.Tasks.Task<string> DoAutomaticTranslatationAsync(string serviceId, string text,
@@ -118,7 +120,7 @@ public sealed class AcpCapabilityTests
     {
         public void RegisterCatalog(EmbeddedTranslationCatalog catalog) { }
 
-        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Capabilities.AutoTranslation.ConfiguredAutomaticTranslator>
+        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Localization.AutomaticTranslation.ConfiguredAutomaticTranslator>
             ConfiguredAutomaticTranslators => [];
 
         public System.Threading.Tasks.Task<string> DoAutomaticTranslatationAsync(string serviceId, string text,

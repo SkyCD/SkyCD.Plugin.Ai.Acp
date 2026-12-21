@@ -6,9 +6,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using SkyCD.Plugin.Ai.Acp.Views;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.UI.Configuration;
 using SkyCD.UI.Localization;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.UI;
 
 namespace SkyCD.Plugin.Ai.Acp;
 

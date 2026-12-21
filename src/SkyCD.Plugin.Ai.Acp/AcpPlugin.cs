@@ -1,6 +1,9 @@
 using SkyCD.Runtime.Environments.Providers.NodeJs;
 using SkyCD.Runtime.Environments.Management;
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Database.PluginData;
+using SkyCD.SDK.Localization;
+using SkyCD.SDK.Networking;
+using SkyCD.SDK.UI;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,18 +14,18 @@ using System.Text;
 using System.Xml.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.ArtificialIntelligence;
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.ArtificialIntelligence;
+using SkyCD.SDK.ArtificialIntelligence.Models;
 using Microsoft.Extensions.Logging;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.Plugin.Ai.Acp.AgentInstallers;
 using SkyCD.Plugin.Ai.Acp.Sources;
-using SkyCD.SDK.Localization;
 
 namespace SkyCD.Plugin.Ai.Acp;
 
-public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifactIntelligentServicesProvider
+public sealed partial class AcpPlugin : IPluginConfigurationCapability, IArtifactIntelligentServicesProviderCapability
 {
     private const string SettingsCollectionName = "acp-description-settings";
 
