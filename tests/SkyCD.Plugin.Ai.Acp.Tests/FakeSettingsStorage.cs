@@ -1,10 +1,9 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Database.PluginData;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Collections;
 using SkyCD.Plugin.Ai.Acp.Models;
 using System.Collections;
 using System.Linq.Expressions;
@@ -26,7 +25,7 @@ internal sealed class FakeSettingsStorage : IPluginDatabaseService
 
     public IPluginSettingsCollection<TSettings, TId> GetSettingsCollection<TSettings, TId>() where TSettings : class, IModel<TId>, new() where TId : notnull => throw new NotSupportedException();
 
-    public IPluginTemporaryCollection<TRecord, TId> CreateTemporaryCollection<TRecord, TId>(string name) where TRecord : class, IModel<TId> where TId : notnull =>
+    public ITemporaryCollection<TRecord, TId> CreateTemporaryCollection<TRecord, TId>(string name) where TRecord : class, IModel<TId> where TId : notnull =>
         throw new NotSupportedException("The description settings live in a durable collection.");
 }
 

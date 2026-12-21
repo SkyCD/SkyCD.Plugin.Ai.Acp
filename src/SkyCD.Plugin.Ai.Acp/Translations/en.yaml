@@ -4,6 +4,11 @@ exceptions:
       ai:
         acp:
           exceptions:
+            ai_agent_not_started_exception: "The AI agent could not start."
+            ai_authentication_required_exception: "The AI service requires authentication."
+            ai_empty_result_exception: "The AI service returned no usable text."
+            ai_timed_out_exception: "The AI request timed out."
+            ai_unknown_failure_exception: "The AI request failed."
             absolute_agent_archive_path_exception: "The ACP agent archive contains an absolute path."
             acp_executable_not_selected_exception: "Select an installed ACP executable."
             acp_executable_path_not_absolute_exception: "Select an absolute path to the ACP executable."

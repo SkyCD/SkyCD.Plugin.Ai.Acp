@@ -4,6 +4,11 @@ exceptions:
       ai:
         acp:
           exceptions:
+            ai_agent_not_started_exception: "Nepavyko paleisti AI agento."
+            ai_authentication_required_exception: "AI paslaugai reikalinga autentifikacija."
+            ai_empty_result_exception: "AI paslauga negrąžino naudingo teksto."
+            ai_timed_out_exception: "Baigėsi AI užklausos laukimo laikas."
+            ai_unknown_failure_exception: "AI užklausa nepavyko."
             absolute_agent_archive_path_exception: "ACP agento archyve yra absoliutusis kelias."
             acp_executable_not_selected_exception: "Pasirinkite įdiegtą ACP vykdomąjį failą."
             acp_executable_path_not_absolute_exception: "Pasirinkite absoliutųjį ACP vykdomojo failo kelią."

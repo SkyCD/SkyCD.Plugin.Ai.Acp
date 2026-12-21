@@ -4,7 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Sources;
 using SkyCD.Plugin.Ai.Acp.Models;

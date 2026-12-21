@@ -1,9 +1,9 @@
-using SkyCD.SDK.Services;
+using SkyCD.SDK.Database.PluginData;
 using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.TestSupport;

@@ -8,7 +8,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.Plugin.Ai.Acp.Sources;
-using SkyCD.SDK.Capabilities.ArtificialIntelligence;
+using SkyCD.SDK.ArtificialIntelligence;
+using SkyCD.SDK.ArtificialIntelligence.Models;
 
 namespace SkyCD.Plugin.Ai.Acp;
 

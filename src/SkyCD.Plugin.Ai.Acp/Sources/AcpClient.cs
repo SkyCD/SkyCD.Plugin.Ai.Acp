@@ -8,7 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Agentic.ACPLibrary.JsonRpc;
 using Agentic.ACPLibrary.Models;
-using SkyCD.SDK.Capabilities.ArtificialIntelligence;
+using SkyCD.SDK.ArtificialIntelligence.Models;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
 

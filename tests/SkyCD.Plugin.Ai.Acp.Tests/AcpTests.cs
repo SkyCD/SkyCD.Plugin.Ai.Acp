@@ -15,10 +15,10 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using SharpCompress.Compressors.BZip2;
-using SkyCD.SDK.Capabilities.Media;
-using SkyCD.SDK.Capabilities.ArtificialIntelligence;
-using SkyCD.SDK.Capabilities.Menu;
-using SkyCD.SDK.Services;
+
+using SkyCD.SDK.ArtificialIntelligence.Models;
+using SkyCD.SDK.UI.Menu;
+using SkyCD.SDK.Networking;
 using SkyCD.Plugin.Ai.Acp;
 using Xunit;
 using SkyCD.Plugin.Ai.Acp.Exceptions;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.Plugin.Ai.Acp.Sources;
 using SkyCD.TestSupport;

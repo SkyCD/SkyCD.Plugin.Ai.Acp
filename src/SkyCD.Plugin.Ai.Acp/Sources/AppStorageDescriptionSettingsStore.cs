@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
-using SkyCD.SDK.Collections;
+using SkyCD.SDK.Database.PluginData;
 
 namespace SkyCD.Plugin.Ai.Acp.Sources;
 

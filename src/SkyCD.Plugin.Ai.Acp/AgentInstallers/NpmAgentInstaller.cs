@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Sources;
 using SkyCD.Plugin.Ai.Acp.Models;
-using SkyCD.SDK.Services;
+
 
 namespace SkyCD.Plugin.Ai.Acp.AgentInstallers;
 

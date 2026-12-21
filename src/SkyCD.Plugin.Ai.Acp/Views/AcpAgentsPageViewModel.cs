@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using SkyCD.Plugin.Ai.Acp.Models;
-using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.UI.Configuration;
 using SkyCD.UI.Localization;
 
 namespace SkyCD.Plugin.Ai.Acp.Views;
