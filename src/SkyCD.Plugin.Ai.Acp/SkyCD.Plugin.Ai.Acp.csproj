@@ -14,6 +14,7 @@
     </ItemGroup>
     <ItemGroup>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
         <PackageReference Include="SkyCD.Runtime.Environments" Version="[0.1.0-alpha.1]" />
         <PackageReference Include="SkyCD.UI.Components" Version="[0.2.1]" PrivateAssets="all" />
         <PackageReference Include="SkyCD.UI.Localization" Version="[0.1.0-alpha.6]" PrivateAssets="all" />

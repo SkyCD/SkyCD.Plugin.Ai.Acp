@@ -4,7 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Logging;
+using Microsoft.Extensions.Logging;
 using SkyCD.SDK.Capabilities.ArtificialIntelligence;
 using SkyCD.Plugin.Ai.Acp.Exceptions;
 using SkyCD.Plugin.Ai.Acp.Models;
@@ -66,7 +66,7 @@ public sealed class AcpService
         AcpClient? client = null;
         try
         {
-            logger?.Log(PluginLogLevel.Debug, "Starting an ACP agent request.");
+            logger?.LogDebug("Starting an ACP agent request.");
             if (!process.Start()) throw new AcpExecutableStartFailureException();
             // Drain without retaining or logging stderr: agent output can contain credentials.
             var drain = DrainAsync(process.StandardError, timeout.Token);
@@ -74,7 +74,7 @@ public sealed class AcpService
             try
             {
                 var result = await invoke(client, workingDirectory, timeout.Token);
-                logger?.Log(PluginLogLevel.Debug, "The ACP agent request completed.");
+                logger?.LogDebug("The ACP agent request completed.");
                 return result;
             }
             finally
@@ -84,19 +84,19 @@ public sealed class AcpService
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            logger?.Log(PluginLogLevel.Warning, "The ACP agent request timed out.");
+            logger?.LogWarning("The ACP agent request timed out.");
             throw new AcpGenerationTimeoutException();
         }
         catch (OperationCanceledException)
         {
-            logger?.Log(PluginLogLevel.Debug, "The ACP agent request was canceled.");
+            logger?.LogDebug("The ACP agent request was canceled.");
             throw;
         }
         catch (Exception exception)
         {
-            if (logger?.IsEnabled(PluginLogLevel.Warning) == true)
+            if (logger?.IsEnabled(LogLevel.Warning) == true)
             {
-                logger.Log(PluginLogLevel.Warning, $"The ACP agent request failed ({exception.GetType().Name}).");
+                logger.LogWarning("The ACP agent request failed ({ExceptionType}).", exception.GetType().Name);
             }
 
             throw;
