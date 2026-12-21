@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Logging;
+using Microsoft.Extensions.Logging;
 using SkyCD.SDK.Capabilities.Media;
 using SkyCD.Plugin.Ai.Acp.Models;
 using SkyCD.Plugin.Ai.Acp.Sources;
@@ -37,10 +37,17 @@ public sealed class AcpServiceTests
     {
         public List<string> Messages { get; } = [];
 
-        public PluginLogLevel MinimumLevel => PluginLogLevel.Trace;
+        public bool IsEnabled(LogLevel level) => true;
 
-        public bool IsEnabled(PluginLogLevel level) => true;
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
-        public void Log(PluginLogLevel level, string message) => Messages.Add(message);
+        public void Log<TState>(LogLevel level, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter)
+        {
+            if (IsEnabled(level))
+            {
+                Messages.Add(formatter(state, exception));
+            }
+        }
     }
 }
